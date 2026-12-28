@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const extDir = path.resolve(import.meta.dirname, '..');
 const helper = require(path.join(extDir, 'dom-helper.js'));
+const extI18n = require(path.join(extDir, 'i18n.js'));
 const selectors = JSON.parse(fs.readFileSync(path.join(extDir, 'selectors.json'), 'utf8'));
 const manifest = JSON.parse(fs.readFileSync(path.join(extDir, 'manifest.json'), 'utf8'));
 
@@ -701,11 +702,14 @@ await (async () => {
         id,
         checked: false,
         value: '',
+        placeholder: '',
         textContent: '',
+        innerHTML: '',
         className: initClasses.join(' '),
         classList: {
           add(c) { classes.add(c); },
           remove(c) { classes.delete(c); },
+          toggle(c, force) { if (force === undefined) { if (classes.has(c)) classes.delete(c); else classes.add(c); } else if (force) classes.add(c); else classes.delete(c); },
           contains(c) { return classes.has(c); }
         },
         addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
@@ -727,9 +731,15 @@ await (async () => {
       optNextEpisode: makeEl('optNextEpisode'),
       optStillWatching: makeEl('optStillWatching'),
       optRemoteControl: makeEl('optRemoteControl'),
-      pairBtn: makeEl('pairBtn')
+      pairBtn: makeEl('pairBtn'),
+      langPtBtn: makeEl('langPtBtn', ['lang-btn', 'active']),
+      langEnBtn: makeEl('langEnBtn', ['lang-btn']),
+      secAutoSkip: makeEl('secAutoSkip'),
+      secRemote: makeEl('secRemote'),
+      remoteNote: makeEl('remoteNote')
     };
 
+    const popupStorage = {};
     let currentStatus = {
       remoteControlEnabled: false,
       paired: false,
@@ -739,9 +749,16 @@ await (async () => {
     };
 
     const ctx = vm.createContext({
-      document: { getElementById: (id) => elements[id] },
+      document: { documentElement: { lang: 'pt-BR' }, getElementById: (id) => elements[id] || null },
       navigator: { userAgent: 'Chrome', brave: {} },
+      NetoI18n: extI18n,
       chrome: {
+        storage: {
+          local: {
+            get(_keys, cb) { if (cb) cb(popupStorage); },
+            set(obj) { Object.assign(popupStorage, obj); }
+          }
+        },
         runtime: {
           lastError: null,
           sendMessage(msg, cb) {
@@ -759,11 +776,23 @@ await (async () => {
 
     vm.runInContext(popupSource, ctx, { filename: 'popup.js' });
 
-    // Estado 1: Desligado (Parte 1 pura)
+    // Estado 1: Desligado (Parte 1 pura) — padrão PT-BR
     assert.equal(elements.dot.className, 'dot ok');
     assert.equal(elements.statusText.textContent, 'Pulo automático ativo');
     assert.equal(elements.remoteDetails.classList.contains('hidden'), true);
     assert.equal(elements.optRemoteControl.checked, false);
+
+    // Troca para Inglês (EN) e confere textos + persistência
+    elements.langEnBtn.trigger('click');
+    assert.equal(popupStorage.ui_language, 'en');
+    assert.equal(elements.statusText.textContent, 'Auto-skip active');
+    assert.equal(elements.secAutoSkip.textContent, 'Auto-Skip');
+    assert.equal(elements.secRemote.textContent, 'Remote Control (Optional)');
+
+    // Volta para Português (PT-BR)
+    elements.langPtBtn.trigger('click');
+    assert.equal(popupStorage.ui_language, 'pt-BR');
+    assert.equal(elements.statusText.textContent, 'Pulo automático ativo');
 
     // Estado 2: Ligado, sem parear
     elements.optRemoteControl.checked = true;
@@ -787,6 +816,18 @@ await (async () => {
     assert.equal(elements.dot.className, 'dot ok');
     assert.equal(elements.statusText.textContent, 'Conectado ao NetoRemote');
     assert.equal(elements.remoteDetails.classList.contains('hidden'), false);
+  });
+
+  // 23b. Dicionário i18n da extensão tem 100% das chaves em PT-BR e EN + manifest v1.0.0
+  await testAsync('Dicionário i18n tem paridade completa PT-BR/EN e manifest está em v1.0.0', async () => {
+    assert.equal(manifest.version, '1.0.0');
+    assert.ok(manifest.content_scripts[0].js.includes('i18n.js'));
+    const ptKeys = Object.keys(extI18n.STRINGS['pt-BR']).sort();
+    const enKeys = Object.keys(extI18n.STRINGS.en).sort();
+    assert.deepEqual(enKeys, ptKeys);
+    assert.equal(extI18n.normalizeLang(undefined), 'pt-BR');
+    assert.equal(extI18n.t('en', 'bannerIn', { label: 'Skipping intro', seconds: 5 }), 'Skipping intro in 5s');
+    assert.equal(extI18n.t('pt-BR', 'bannerIn', { label: 'Pulando abertura', seconds: 5 }), 'Pulando abertura em 5s');
   });
 
   // 24. Corrida restoreAndConnect() pendente + usuário clica para LIGAR

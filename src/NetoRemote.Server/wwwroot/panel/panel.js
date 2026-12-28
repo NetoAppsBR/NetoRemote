@@ -1,7 +1,236 @@
 (() => {
   'use strict';
 
+  const STORAGE_LANG = 'netoremote_lang';
+  const I18N = {
+    'pt-BR': {
+      docTitle: 'NetoRemote — Painel de Configuração',
+      panelTitle: 'NetoRemote — Painel Local',
+      loadingStatus: 'Carregando status...',
+      statusSummary: 'Porta celular: {phonePort} • Porta local: {localPort} • {state}',
+      statePaused: 'PAUSADO',
+      stateActive: 'ATIVO',
+      tsNotConnected: 'Tailscale: não conectado',
+      extConnected: 'Extensão: conectada',
+      extOffline: 'Extensão: offline',
+      sec1Title: '1. Parear Celular',
+      sec1Help: '1) Aponte a câmera do celular para o QR Code e abra no navegador.<br>2) Toque em <strong>Compartilhar → Adicionar à Tela de Início</strong>.<br>3) Abra o ícone <strong>NetoRemote</strong> na Tela de Início e digite o código abaixo.',
+      btnGenPhoneCode: 'Gerar Código de 6 Dígitos',
+      phoneCodeInfo: 'Uso único, válido por 5 minutos.',
+      pairedDevicesTitle: 'Aparelhos Pareados',
+      thName: 'Nome',
+      thTailscaleAccount: 'Conta Tailscale',
+      thPairedAt: 'Pareado em',
+      thAction: 'Ação',
+      sec2Title: '2. Extensão do Navegador (Brave / Chrome / Edge)',
+      sec2Help: 'A extensão permite controlar YouTube, Netflix, Prime Video, Disney+, Max e Crunchyroll direto nas abas, sem perder o foco.',
+      btnGenExtCode: 'Gerar Código para Extensão',
+      sec2Info: 'Carregue a pasta instalada em <code>%LOCALAPPDATA%\\Programs\\NetoRemote\\extension</code> no modo desenvolvedor e cole o código acima no ícone da extensão.',
+      thBrowser: 'Navegador',
+      sec3Title: '3. Alexa+ via Sinric Pro',
+      sec3Notice: 'Crie apenas 1 dispositivo tipo <strong>TV</strong> chamado <strong>Computador</strong> no Sinric Pro. O NetoRemote usa somente o Device ID dele e não interfere em outros projetos da sua conta.',
+      lblSinricKey: 'App Key (salva cifrada com DPAPI)',
+      lblSinricSecret: 'App Secret (salva cifrada com DPAPI)',
+      lblSinricDevice: 'Device ID do dispositivo "Computador"',
+      keepCurrentPlaceholder: 'Deixe vazio para manter a atual',
+      btnSaveSinric: 'Salvar e Conectar Sinric Pro',
+      sinricLogsTitle: 'Últimos Comandos Recebidos da Alexa+',
+      sec4Title: '4. Player Local (VLC)',
+      lblVlcPort: 'Porta HTTP local do VLC (somente 127.0.0.1)',
+      lblVlcPass: 'Senha HTTP do VLC (salva cifrada com DPAPI)',
+      lblSkipIntroSec: 'Segundos para "Pular abertura" em arquivo local',
+      btnSaveVlc: 'Salvar Configuração do VLC',
+      btnTestVlc: 'Testar Conexão VLC',
+      sec5Title: '5. Atalhos de Programas e Sites',
+      sec5Help: 'O celular só pode abrir itens cadastrados aqui (nunca comandos arbitrários).',
+      lblAppName: 'Nome no botão',
+      lblAppKind: 'Tipo',
+      optKindUrl: 'Site (abrir no navegador)',
+      optKindApp: 'Programa instalado (.exe)',
+      lblAppTarget: 'Endereço HTTPS ou caminho do programa',
+      lblAppIcon: 'Ícone (emoji)',
+      btnAddApp: 'Adicionar Atalho',
+      thShortcut: 'Atalho',
+      thType: 'Tipo',
+      thTarget: 'Destino',
+      sec6Title: '6. Macros Personalizadas',
+      sec6Help: 'Combine atalhos de teclado, esperas e abertura de atalhos cadastrados em um só botão no celular.',
+      lblMacroName: 'Nome da Macro',
+      macroNamePlaceholder: 'Ex.: Modo Cinema',
+      lblMacroIcon: 'Ícone',
+      lblMacroSteps: 'Passos (separados por <code>;</code>: <code>combo:win,d</code>, <code>key:f11</code>, <code>delay:500</code>, <code>app:ID</code>)',
+      btnAddMacro: 'Salvar Macro',
+      thMacro: 'Macro',
+      thSteps: 'Passos',
+      sec7Title: '7. Segurança, Tailscale e Modo Administrador',
+      lblTailscaleHost: 'Endereço Tailscale do PC (detectado automaticamente)',
+      lblAllowedUser: 'Restringir à minha conta Tailscale (camada extra opcional)',
+      btnSaveSecurity: 'Salvar Rede e Segurança',
+      adminTitle: 'Controlar janelas de administrador (Desligado por padrão)',
+      adminHelp: 'Por padrão o NetoRemote roda sem privilégios de administrador. Ative esta opção apenas se precisar controlar janelas elevadas (cria tarefa agendada com privilégios máximos; apps abertos pelos atalhos continuam sem elevação; tela de bloqueio e UAC continuam fora do escopo).',
+      adminEnable: 'Ativar modo administrador',
+      adminDisable: 'Desativar modo administrador',
+      emptyDevices: 'Nenhum aparelho pareado ainda.',
+      emptyExtensions: 'Nenhuma extensão pareada ainda.',
+      emptyApps: 'Nenhum atalho cadastrado.',
+      emptyMacros: 'Nenhuma macro cadastrada.',
+      emptySinricLogs: 'Nenhum comando recebido ainda.',
+      btnRevoke: 'Revogar',
+      btnRemove: 'Remover',
+      logRejected: 'Rejeitado',
+      toastSessionExpired: 'Sessão expirada. Abra o painel novamente pelo ícone perto do relógio.',
+      toastDeviceRevoked: 'Aparelho revogado.',
+      toastExtRevoked: 'Extensão revogada.',
+      toastAppRemoved: 'Atalho removido.',
+      toastMacroRemoved: 'Macro removida.',
+      toastPhoneCodeGen: 'Novo código gerado (válido por 5 minutos).',
+      toastExtCodeGen: 'Código para extensão gerado!',
+      toastSinricSaved: 'Configuração do Sinric Pro salva com segurança (DPAPI).',
+      toastVlcSaved: 'Configuração do VLC salva!',
+      toastVlcOk: 'VLC respondeu!',
+      toastVlcFail: 'VLC não respondeu.',
+      toastAppAdded: 'Atalho adicionado!',
+      toastMacroSaved: 'Macro salva!',
+      toastSecuritySaved: 'Configurações de rede e segurança salvas!',
+      toastUpdated: 'Atualizado.'
+    },
+    en: {
+      docTitle: 'NetoRemote — Settings Panel',
+      panelTitle: 'NetoRemote — Local Panel',
+      loadingStatus: 'Loading status...',
+      statusSummary: 'Phone port: {phonePort} • Local port: {localPort} • {state}',
+      statePaused: 'PAUSED',
+      stateActive: 'ACTIVE',
+      tsNotConnected: 'Tailscale: not connected',
+      extConnected: 'Extension: connected',
+      extOffline: 'Extension: offline',
+      sec1Title: '1. Pair Phone',
+      sec1Help: '1) Scan the QR Code with your phone camera and open it in the browser.<br>2) Tap <strong>Share → Add to Home Screen</strong>.<br>3) Open the <strong>NetoRemote</strong> icon on your Home Screen and enter the code below.',
+      btnGenPhoneCode: 'Generate 6-Digit Code',
+      phoneCodeInfo: 'One-time use, valid for 5 minutes.',
+      pairedDevicesTitle: 'Paired Devices',
+      thName: 'Name',
+      thTailscaleAccount: 'Tailscale Account',
+      thPairedAt: 'Paired at',
+      thAction: 'Action',
+      sec2Title: '2. Browser Extension (Brave / Chrome / Edge)',
+      sec2Help: 'The extension controls YouTube, Netflix, Prime Video, Disney+, Max, and Crunchyroll directly inside tabs without losing focus.',
+      btnGenExtCode: 'Generate Extension Code',
+      sec2Info: 'Load the installed folder at <code>%LOCALAPPDATA%\\Programs\\NetoRemote\\extension</code> in developer mode and enter the code above in the extension icon.',
+      thBrowser: 'Browser',
+      sec3Title: '3. Alexa+ via Sinric Pro',
+      sec3Notice: 'Create just 1 <strong>TV</strong> device in Sinric Pro. NetoRemote uses only its Device ID and does not interfere with other projects on your account.',
+      lblSinricKey: 'App Key (stored encrypted with DPAPI)',
+      lblSinricSecret: 'App Secret (stored encrypted with DPAPI)',
+      lblSinricDevice: 'Device ID of your TV device',
+      keepCurrentPlaceholder: 'Leave empty to keep current',
+      btnSaveSinric: 'Save & Connect Sinric Pro',
+      sinricLogsTitle: 'Latest Commands from Alexa+',
+      sec4Title: '4. Local Player (VLC)',
+      lblVlcPort: 'Local VLC HTTP port (127.0.0.1 only)',
+      lblVlcPass: 'VLC HTTP password (stored encrypted with DPAPI)',
+      lblSkipIntroSec: 'Seconds for "Skip intro" in local files',
+      btnSaveVlc: 'Save VLC Settings',
+      btnTestVlc: 'Test VLC Connection',
+      sec5Title: '5. App & Website Shortcuts',
+      sec5Help: 'Your phone can only launch items listed here (never arbitrary commands).',
+      lblAppName: 'Button label',
+      lblAppKind: 'Type',
+      optKindUrl: 'Website (open in browser)',
+      optKindApp: 'Installed app (.exe)',
+      lblAppTarget: 'HTTPS URL or program path',
+      lblAppIcon: 'Icon (emoji)',
+      btnAddApp: 'Add Shortcut',
+      thShortcut: 'Shortcut',
+      thType: 'Type',
+      thTarget: 'Target',
+      sec6Title: '6. Custom Macros',
+      sec6Help: 'Combine keyboard shortcuts, delays, and saved app shortcuts into one button on your phone.',
+      lblMacroName: 'Macro Name',
+      macroNamePlaceholder: 'e.g. Cinema Mode',
+      lblMacroIcon: 'Icon',
+      lblMacroSteps: 'Steps (separated by <code>;</code>: <code>combo:win,d</code>, <code>key:f11</code>, <code>delay:500</code>, <code>app:ID</code>)',
+      btnAddMacro: 'Save Macro',
+      thMacro: 'Macro',
+      thSteps: 'Steps',
+      sec7Title: '7. Security, Tailscale & Admin Mode',
+      lblTailscaleHost: 'PC Tailscale address (auto-detected)',
+      lblAllowedUser: 'Restrict to my Tailscale account (optional extra layer)',
+      btnSaveSecurity: 'Save Network & Security',
+      adminTitle: 'Control administrator windows (Off by default)',
+      adminHelp: 'By default NetoRemote runs without administrator privileges. Enable this only if you need to control elevated windows (creates a scheduled task; launched apps remain standard; lock screen and UAC remain protected by Windows).',
+      adminEnable: 'Enable admin mode',
+      adminDisable: 'Disable admin mode',
+      emptyDevices: 'No paired devices yet.',
+      emptyExtensions: 'No paired extensions yet.',
+      emptyApps: 'No shortcuts added yet.',
+      emptyMacros: 'No macros configured yet.',
+      emptySinricLogs: 'No commands received yet.',
+      btnRevoke: 'Revoke',
+      btnRemove: 'Remove',
+      logRejected: 'Rejected',
+      toastSessionExpired: 'Session expired. Open the panel again from the system tray icon.',
+      toastDeviceRevoked: 'Device revoked.',
+      toastExtRevoked: 'Extension revoked.',
+      toastAppRemoved: 'Shortcut removed.',
+      toastMacroRemoved: 'Macro removed.',
+      toastPhoneCodeGen: 'New code generated (valid for 5 minutes).',
+      toastExtCodeGen: 'Extension code generated!',
+      toastSinricSaved: 'Sinric Pro settings saved securely (DPAPI).',
+      toastVlcSaved: 'VLC settings saved!',
+      toastVlcOk: 'VLC responded!',
+      toastVlcFail: 'VLC did not respond.',
+      toastAppAdded: 'Shortcut added!',
+      toastMacroSaved: 'Macro saved!',
+      toastSecuritySaved: 'Network and security settings saved!',
+      toastUpdated: 'Updated.'
+    }
+  };
+
+  let currentLang = localStorage.getItem(STORAGE_LANG) === 'en' ? 'en' : 'pt-BR';
+  let lastDashboardData = null;
+
   const $ = (id) => document.getElementById(id);
+
+  function t(key, vars) {
+    const dict = I18N[currentLang] || I18N['pt-BR'];
+    let text = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : (I18N['pt-BR'][key] || key);
+    if (vars) {
+      for (const k of Object.keys(vars)) {
+        text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(vars[k]));
+      }
+    }
+    return text;
+  }
+
+  function applyLanguage(lang, persist = true) {
+    currentLang = lang === 'en' ? 'en' : 'pt-BR';
+    if (persist) localStorage.setItem(STORAGE_LANG, currentLang);
+    document.documentElement.lang = currentLang === 'en' ? 'en' : 'pt-BR';
+    document.title = t('docTitle');
+
+    $('panelLangPt')?.classList.toggle('primary', currentLang !== 'en');
+    $('panelLangEn')?.classList.toggle('primary', currentLang === 'en');
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+      el.innerHTML = t(el.dataset.i18nHtml);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      el.placeholder = t(el.dataset.i18nPlaceholder);
+    });
+
+    if (lastDashboardData) {
+      renderDashboardData(lastDashboardData);
+    } else {
+      $('statusSummary').textContent = t('loadingStatus');
+    }
+  }
+
+  $('panelLangPt')?.addEventListener('click', () => applyLanguage('pt-BR', true));
+  $('panelLangEn')?.addEventListener('click', () => applyLanguage('en', true));
 
   // Lê token de sessão da URL na abertura pela bandeja e limpa a barra de endereço
   const urlParams = new URLSearchParams(location.search);
@@ -28,51 +257,57 @@
       body: body !== null ? JSON.stringify(body) : undefined
     });
     if (res.status === 401 || res.status === 403) {
-      showToast('Sessão expirada. Abra o painel novamente pelo ícone perto do relógio.');
+      showToast(t('toastSessionExpired'));
       throw new Error('Unauthorized');
     }
     return res.json();
   }
 
+  function renderDashboardData(data) {
+    lastDashboardData = data;
+    $('statusSummary').textContent = t('statusSummary', {
+      phonePort: data.phonePort,
+      localPort: data.localPort,
+      state: data.paused ? t('statePaused') : t('stateActive')
+    });
+
+    const tsBadge = $('tailscaleBadge');
+    tsBadge.textContent = data.tailscaleConnected ? `Tailscale: ${data.tailscaleHost}` : t('tsNotConnected');
+    tsBadge.className = 'badge ' + (data.tailscaleConnected ? 'badge-ok' : 'badge-warn');
+
+    const sBadge = $('sinricBadge');
+    sBadge.textContent = `Sinric: ${data.sinricStatus}`;
+    sBadge.className = 'badge ' + (data.sinricConnected ? 'badge-ok' : 'badge-warn');
+
+    const eBadge = $('extBadge');
+    eBadge.textContent = data.extensionConnected ? t('extConnected') : t('extOffline');
+    eBadge.className = 'badge ' + (data.extensionConnected ? 'badge-ok' : 'badge-warn');
+
+    const phoneUrl = data.tailscaleHost ? `https://${data.tailscaleHost}` : `http://127.0.0.1:${data.phonePort}`;
+    $('tailscaleUrlText').textContent = phoneUrl;
+    $('qrContainer').innerHTML = window.NetoQrSvg.renderSvg(phoneUrl, 200);
+
+    $('tailscaleHostInput').value = data.tailscaleHost || '';
+    $('allowedTailscaleUser').value = data.allowedTailscaleUserLogin || '';
+    $('sinricDeviceId').value = data.sinricDeviceId || '';
+    $('vlcPort').value = data.vlcPort || 8080;
+    $('skipIntroSec').value = data.localSkipIntroSeconds || 85;
+    $('btnToggleAdmin').textContent = data.adminControlEnabled ? t('adminDisable') : t('adminEnable');
+
+    if (data.activePhoneCode) $('phoneCodeBox').textContent = data.activePhoneCode;
+    if (data.activeExtCode) $('extCodeBox').textContent = data.activeExtCode;
+
+    renderDevices(data.devices || []);
+    renderExtensions(data.extensions || []);
+    renderApps(data.apps || []);
+    renderMacros(data.macros || []);
+    renderSinricLogs(data.sinricCommands || []);
+  }
+
   async function loadDashboard() {
     try {
       const data = await api('/api/admin/state');
-
-      $('statusSummary').textContent = `Porta celular: ${data.phonePort} • Porta local: ${data.localPort} • ${data.paused ? 'PAUSADO' : 'ATIVO'}`;
-
-      const tsBadge = $('tailscaleBadge');
-      tsBadge.textContent = data.tailscaleConnected ? `Tailscale: ${data.tailscaleHost}` : 'Tailscale: não conectado';
-      tsBadge.className = 'badge ' + (data.tailscaleConnected ? 'badge-ok' : 'badge-warn');
-
-      const sBadge = $('sinricBadge');
-      sBadge.textContent = `Sinric: ${data.sinricStatus}`;
-      sBadge.className = 'badge ' + (data.sinricConnected ? 'badge-ok' : 'badge-warn');
-
-      const eBadge = $('extBadge');
-      eBadge.textContent = data.extensionConnected ? 'Extensão: conectada' : 'Extensão: offline';
-      eBadge.className = 'badge ' + (data.extensionConnected ? 'badge-ok' : 'badge-warn');
-
-      const phoneUrl = data.tailscaleHost ? `https://${data.tailscaleHost}` : `http://127.0.0.1:${data.phonePort}`;
-      $('tailscaleUrlText').textContent = phoneUrl;
-      $('qrContainer').innerHTML = window.NetoQrSvg.renderSvg(phoneUrl, 200);
-
-      $('tailscaleHostInput').value = data.tailscaleHost || '';
-      $('allowedTailscaleUser').value = data.allowedTailscaleUserLogin || '';
-      $('sinricDeviceId').value = data.sinricDeviceId || '';
-      $('vlcPort').value = data.vlcPort || 8080;
-      $('skipIntroSec').value = data.localSkipIntroSeconds || 85;
-      $('btnToggleAdmin').textContent = data.adminControlEnabled
-        ? 'Desativar modo administrador'
-        : 'Ativar modo administrador';
-
-      if (data.activePhoneCode) $('phoneCodeBox').textContent = data.activePhoneCode;
-      if (data.activeExtCode) $('extCodeBox').textContent = data.activeExtCode;
-
-      renderDevices(data.devices || []);
-      renderExtensions(data.extensions || []);
-      renderApps(data.apps || []);
-      renderMacros(data.macros || []);
-      renderSinricLogs(data.sinricCommands || []);
+      renderDashboardData(data);
     } catch {
       // erro já mostrado no toast
     }
@@ -80,13 +315,13 @@
 
   function renderDevices(list) {
     const tbody = $('devicesTable');
-    tbody.innerHTML = list.length ? '' : '<tr><td colspan="4" class="muted">Nenhum aparelho pareado ainda.</td></tr>';
+    tbody.innerHTML = list.length ? '' : `<tr><td colspan="4" class="muted">${escapeHtml(t('emptyDevices'))}</td></tr>`;
     list.forEach((d) => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(d.name)}</td><td>${escapeHtml(d.tailscaleUser || '-')}</td><td>${new Date(d.pairedAtUtc).toLocaleString()}</td><td><button class="danger" type="button">Revogar</button></td>`;
+      tr.innerHTML = `<td>${escapeHtml(d.name)}</td><td>${escapeHtml(d.tailscaleUser || '-')}</td><td>${new Date(d.pairedAtUtc).toLocaleString(currentLang)}</td><td><button class="danger" type="button">${escapeHtml(t('btnRevoke'))}</button></td>`;
       tr.querySelector('button').addEventListener('click', async () => {
         await api(`/api/admin/devices/${d.id}`, 'DELETE');
-        showToast('Aparelho revogado.');
+        showToast(t('toastDeviceRevoked'));
         loadDashboard();
       });
       tbody.appendChild(tr);
@@ -95,13 +330,13 @@
 
   function renderExtensions(list) {
     const tbody = $('extTable');
-    tbody.innerHTML = list.length ? '' : '<tr><td colspan="3" class="muted">Nenhuma extensão pareada ainda.</td></tr>';
+    tbody.innerHTML = list.length ? '' : `<tr><td colspan="3" class="muted">${escapeHtml(t('emptyExtensions'))}</td></tr>`;
     list.forEach((e) => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(e.browserName)}</td><td>${new Date(e.pairedAtUtc).toLocaleString()}</td><td><button class="danger" type="button">Revogar</button></td>`;
+      tr.innerHTML = `<td>${escapeHtml(e.browserName)}</td><td>${new Date(e.pairedAtUtc).toLocaleString(currentLang)}</td><td><button class="danger" type="button">${escapeHtml(t('btnRevoke'))}</button></td>`;
       tr.querySelector('button').addEventListener('click', async () => {
         await api(`/api/admin/extensions/${e.id}`, 'DELETE');
-        showToast('Extensão revogada.');
+        showToast(t('toastExtRevoked'));
         loadDashboard();
       });
       tbody.appendChild(tr);
@@ -110,13 +345,13 @@
 
   function renderApps(list) {
     const tbody = $('appsTable');
-    tbody.innerHTML = list.length ? '' : '<tr><td colspan="4" class="muted">Nenhum atalho cadastrado.</td></tr>';
+    tbody.innerHTML = list.length ? '' : `<tr><td colspan="4" class="muted">${escapeHtml(t('emptyApps'))}</td></tr>`;
     list.forEach((a) => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(a.icon)} ${escapeHtml(a.name)}</td><td>${escapeHtml(a.kind)}</td><td>${escapeHtml(a.target)}</td><td><button class="danger" type="button">Remover</button></td>`;
+      tr.innerHTML = `<td>${escapeHtml(a.icon)} ${escapeHtml(a.name)}</td><td>${escapeHtml(a.kind)}</td><td>${escapeHtml(a.target)}</td><td><button class="danger" type="button">${escapeHtml(t('btnRemove'))}</button></td>`;
       tr.querySelector('button').addEventListener('click', async () => {
         await api(`/api/admin/apps/${a.id}`, 'DELETE');
-        showToast('Atalho removido.');
+        showToast(t('toastAppRemoved'));
         loadDashboard();
       });
       tbody.appendChild(tr);
@@ -125,14 +360,14 @@
 
   function renderMacros(list) {
     const tbody = $('macrosTable');
-    tbody.innerHTML = list.length ? '' : '<tr><td colspan="3" class="muted">Nenhuma macro cadastrada.</td></tr>';
+    tbody.innerHTML = list.length ? '' : `<tr><td colspan="3" class="muted">${escapeHtml(t('emptyMacros'))}</td></tr>`;
     list.forEach((m) => {
       const stepsStr = (m.steps || []).map((s) => `${s.type}:${s.value || s.delayMs}`).join(' → ');
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(m.icon)} ${escapeHtml(m.name)}</td><td>${escapeHtml(stepsStr)}</td><td><button class="danger" type="button">Remover</button></td>`;
+      tr.innerHTML = `<td>${escapeHtml(m.icon)} ${escapeHtml(m.name)}</td><td>${escapeHtml(stepsStr)}</td><td><button class="danger" type="button">${escapeHtml(t('btnRemove'))}</button></td>`;
       tr.querySelector('button').addEventListener('click', async () => {
         await api(`/api/admin/macros/${m.id}`, 'DELETE');
-        showToast('Macro removida.');
+        showToast(t('toastMacroRemoved'));
         loadDashboard();
       });
       tbody.appendChild(tr);
@@ -142,11 +377,11 @@
   function renderSinricLogs(logs) {
     const el = $('sinricLogs');
     if (!logs.length) {
-      el.textContent = 'Nenhum comando recebido ainda.';
+      el.textContent = t('emptySinricLogs');
       return;
     }
     el.innerHTML = logs.slice().reverse().map((l) =>
-      `<div>[${new Date(l.timestampUtc).toLocaleTimeString()}] <strong>${escapeHtml(l.rawAction)}</strong> → ${escapeHtml(l.mappedAction)} (${l.accepted ? 'OK' : 'Rejeitado'}: ${escapeHtml(l.details || '')})</div>`
+      `<div>[${new Date(l.timestampUtc).toLocaleTimeString(currentLang)}] <strong>${escapeHtml(l.rawAction)}</strong> → ${escapeHtml(l.mappedAction)} (${l.accepted ? 'OK' : escapeHtml(t('logRejected'))}: ${escapeHtml(l.details || '')})</div>`
     ).join('');
   }
 
@@ -157,13 +392,13 @@
   $('btnGenPhoneCode').addEventListener('click', async () => {
     const res = await api('/api/admin/pair-code', 'POST', { forExtension: false });
     $('phoneCodeBox').textContent = res.code;
-    showToast('Novo código gerado (válido por 5 minutos).');
+    showToast(t('toastPhoneCodeGen'));
   });
 
   $('btnGenExtCode').addEventListener('click', async () => {
     const res = await api('/api/admin/pair-code', 'POST', { forExtension: true });
     $('extCodeBox').textContent = res.code;
-    showToast('Código para extensão gerado!');
+    showToast(t('toastExtCodeGen'));
   });
 
   $('btnSaveSinric').addEventListener('click', async () => {
@@ -174,7 +409,7 @@
     });
     $('sinricAppKey').value = '';
     $('sinricAppSecret').value = '';
-    showToast('Configuração do Sinric Pro salva com segurança (DPAPI).');
+    showToast(t('toastSinricSaved'));
     loadDashboard();
   });
 
@@ -185,13 +420,13 @@
       skipIntroSeconds: parseInt($('skipIntroSec').value, 10) || 85
     });
     $('vlcPassword').value = '';
-    showToast('Configuração do VLC salva!');
+    showToast(t('toastVlcSaved'));
     loadDashboard();
   });
 
   $('btnTestVlc').addEventListener('click', async () => {
     const res = await api('/api/admin/vlc/test', 'POST');
-    showToast(res.message || (res.ok ? 'VLC respondeu!' : 'VLC não respondeu.'));
+    showToast(res.message || (res.ok ? t('toastVlcOk') : t('toastVlcFail')));
   });
 
   $('btnAddApp').addEventListener('click', async () => {
@@ -203,7 +438,7 @@
     });
     $('appName').value = '';
     $('appTarget').value = '';
-    showToast('Atalho adicionado!');
+    showToast(t('toastAppAdded'));
     loadDashboard();
   });
 
@@ -223,7 +458,7 @@
     });
     $('macroName').value = '';
     $('macroSteps').value = '';
-    showToast('Macro salva!');
+    showToast(t('toastMacroSaved'));
     loadDashboard();
   });
 
@@ -232,16 +467,17 @@
       tailscaleHost: $('tailscaleHostInput').value.trim(),
       allowedTailscaleUserLogin: $('allowedTailscaleUser').value.trim()
     });
-    showToast('Configurações de rede e segurança salvas!');
+    showToast(t('toastSecuritySaved'));
     loadDashboard();
   });
 
   $('btnToggleAdmin').addEventListener('click', async () => {
     const res = await api('/api/admin/elevation-toggle', 'POST');
-    showToast(res.message || 'Atualizado.');
+    showToast(res.message || t('toastUpdated'));
     loadDashboard();
   });
 
+  applyLanguage(currentLang, false);
   loadDashboard();
   setInterval(loadDashboard, 10000);
 })();

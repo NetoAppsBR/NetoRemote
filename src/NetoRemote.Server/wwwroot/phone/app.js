@@ -7,7 +7,320 @@
   const STORAGE_WAKELOCK = 'netoremote_wakelock';
   const STORAGE_AIRMOUSE_VISIBLE = 'netoremote_airmouse_visible';
   const STORAGE_AIRMOUSE_ASKED = 'netoremote_airmouse_asked';
+  const STORAGE_LANG = 'netoremote_lang';
   const SENTINEL = '\u200B'; // Caractere sentinela invisível para Backspace funcionar com campo vazio no iOS
+
+  const I18N = {
+    'pt-BR': {
+      tapReconnect: 'Toque para reconectar',
+      retry: 'Tentar',
+      elevatedBanner: 'Janela de administrador ativa no PC. O Windows bloqueia comandos nela.',
+      cancel: 'Cancelar',
+      pairTitle: 'Parear com o PC',
+      pairHelp: 'Abra o painel do NetoRemote no PC (ícone perto do relógio → Parear celular) e digite o código de 6 dígitos aqui.',
+      deviceNamePlaceholder: 'Nome deste celular',
+      deviceNameDefault: 'Meu Celular',
+      pairSubmit: 'Conectar Aparelho',
+      airMouseAria: 'Movimento do celular',
+      airMouseTitle: 'Segure para mover o mouse com o celular',
+      leftClick: 'Clique esquerdo',
+      rightClick: 'Clique direito',
+      modeLive: 'Ao vivo',
+      modeDraft: 'Rascunho',
+      liveHint: 'Toque no campo abaixo se as letras não abrirem sozinhas:',
+      livePlaceholder: 'Toque aqui para digitar...',
+      draftPlaceholder: 'Escreva o texto e toque em Enviar...',
+      sendText: 'Enviar Texto',
+      keyBackspace: '⌫ Apagar',
+      showFKeys: 'Mostrar F1–F12',
+      hideFKeys: 'Ocultar F1–F12',
+      nowControlling: 'Controlando agora',
+      waitingPlayback: 'Aguardando reprodução...',
+      nothingPlaying: 'Nada tocando agora',
+      windowsGeneralControls: 'Controles gerais do Windows',
+      mediaPlay: '▶ Reproduzir',
+      mediaPause: '⏸ Pausar',
+      mediaPrev: '⏮ Ep. Anterior',
+      mediaNext: '⏭ Próximo Ep.',
+      mediaSkipIntro: '⏭ Pular Abertura',
+      mediaSkipAd: '⏩ Pular Anúncio',
+      muteOn: '🔇 Mutado',
+      muteOff: '🔊 Mudo',
+      mediaFullscreen: '⛶ Tela Cheia',
+      secBrowser: 'Navegador (Web)',
+      browserBack: '← Voltar',
+      browserForward: '→ Avançar',
+      browserRefresh: '↻ Atualizar',
+      browserNewTab: '+ Aba',
+      browserCloseTab: '✕ Fechar',
+      browserNextTab: '⇥ Trocar',
+      browserUrlPlaceholder: 'Endereço ou busca...',
+      browserGo: 'Ir',
+      secAppsWindows: 'Apps e Janelas',
+      listWindows: 'Listar Janelas',
+      secMacros: 'Macros',
+      noApps: 'Cadastre atalhos no painel do PC.',
+      noMacros: 'Nenhuma macro cadastrada no painel.',
+      secPresentation: 'Apresentação',
+      presPrev: '◀ Anterior',
+      presNext: 'Próximo ▶',
+      presStart: 'F5 Iniciar',
+      presBlack: 'Tela Preta',
+      presExit: 'Esc Sair',
+      secClipboard: 'Área de Transferência',
+      clipSend: 'Enviar ao PC',
+      clipGet: 'Buscar do PC',
+      secPower: 'Energia do PC',
+      powerLock: '🔒 Bloquear',
+      powerSuspend: '🌙 Suspender',
+      powerRestart: '↻ Reiniciar',
+      powerShutdown: '⏻ Desligar',
+      secMouse: 'Mouse',
+      sensitivity: 'Sensibilidade',
+      secAppOptions: 'Opções do App',
+      languageLabel: 'Idioma / Language',
+      unpairBtn: 'Desparear este aparelho',
+      tabMouse: 'Mouse',
+      tabKeyboard: 'Teclado',
+      tabMedia: 'Mídia',
+      tabMore: 'Mais',
+      on: 'LIGADO',
+      off: 'DESLIGADO',
+      wakeLockLabel: 'Manter tela ligada: ',
+      airMouseLabel: 'Movimento do celular no touchpad: ',
+      statusUnpaired: 'Sem pareamento',
+      statusNoNet: 'Sem rede',
+      statusReconnecting: 'Reconectando...',
+      statusConnecting: 'Conectando...',
+      statusOffline: 'Offline',
+      statusConnected: 'Conectado',
+      statusDisconnected: 'Desconectado',
+      statusFailed: 'Falha',
+      offlineNoInternet: 'Sem internet no celular. Verifique o Wi-Fi/4G e ligue o Tailscale.',
+      offlineCheckTailscale: 'Ligue o Tailscale no celular ou verifique se o PC está ligado.',
+      offlineNoResponse: 'Sem resposta do PC. Ligue o Tailscale no celular ou verifique se o PC está ligado.',
+      shutdownIn: '{action} o PC em {s}s...',
+      shutdownDefaultAction: 'Desligando',
+      errCode6Digits: 'Digite os 6 números do código exibido no PC.',
+      errInvalidCode: 'Código inválido ou expirado.',
+      errCannotReachPc: 'Não consegui falar com o PC. Ligue o Tailscale no celular e confira se o PC está ligado.',
+      errAccessRevoked: 'Acesso revogado. Pareie novamente.',
+      errDeviceDisconnected: 'Este aparelho foi desconectado. Pareie novamente.',
+      toastPaired: 'Aparelho pareado com sucesso!',
+      toastClipCopied: 'Texto copiado do PC para o celular!',
+      promptClipFromPc: 'Texto do PC (copie abaixo):',
+      promptClipToPc: 'Cole ou digite o texto para enviar ao PC:',
+      toastClipSent: 'Enviado para a área de transferência do PC',
+      toastAirGranted: 'Movimento liberado! Agora segure o ícone para mover.',
+      toastAirDenied: 'Permissão de movimento negada no celular.',
+      toastAirShown: 'Ícone de movimento ativado no touchpad',
+      toastAirHidden: 'Ícone de movimento ocultado do touchpad',
+      toastTextSent: 'Texto enviado',
+      confirmUnpair: 'Remover pareamento deste aparelho? Você precisará digitar um novo código depois.',
+      confirmAltF4: 'Fechar a janela ativa no PC (Alt+F4)?',
+      confirmLock: 'Bloquear o PC agora? (Você precisará digitar sua senha no PC para voltar)',
+      confirmSuspend: 'Colocar o PC em suspensão agora?',
+      confirmRestart: 'Reiniciar o PC em 30 segundos? (Você poderá cancelar durante a contagem)',
+      confirmShutdown: 'Desligar o PC em 30 segundos? (Você poderá cancelar durante a contagem)',
+      confirmPowerFallback: 'Confirmar ação de energia?'
+    },
+    en: {
+      tapReconnect: 'Tap to reconnect',
+      retry: 'Retry',
+      elevatedBanner: 'Administrator window active on PC. Windows blocks remote input there.',
+      cancel: 'Cancel',
+      pairTitle: 'Pair with PC',
+      pairHelp: 'Open the NetoRemote panel on your PC (tray icon → Pair phone) and enter the 6-digit code here.',
+      deviceNamePlaceholder: 'Device name',
+      deviceNameDefault: 'My Phone',
+      pairSubmit: 'Connect Device',
+      airMouseAria: 'Air mouse motion',
+      airMouseTitle: 'Hold to move cursor with phone motion',
+      leftClick: 'Left click',
+      rightClick: 'Right click',
+      modeLive: 'Live',
+      modeDraft: 'Draft',
+      liveHint: 'Tap the field below if the keyboard does not open automatically:',
+      livePlaceholder: 'Tap here to type...',
+      draftPlaceholder: 'Type text and tap Send...',
+      sendText: 'Send Text',
+      keyBackspace: '⌫ Backspace',
+      showFKeys: 'Show F1–F12',
+      hideFKeys: 'Hide F1–F12',
+      nowControlling: 'Now controlling',
+      waitingPlayback: 'Waiting for playback...',
+      nothingPlaying: 'Nothing playing right now',
+      windowsGeneralControls: 'General Windows controls',
+      mediaPlay: '▶ Play',
+      mediaPause: '⏸ Pause',
+      mediaPrev: '⏮ Prev. Ep.',
+      mediaNext: '⏭ Next Ep.',
+      mediaSkipIntro: '⏭ Skip Intro',
+      mediaSkipAd: '⏩ Skip Ad',
+      muteOn: '🔇 Muted',
+      muteOff: '🔊 Mute',
+      mediaFullscreen: '⛶ Fullscreen',
+      secBrowser: 'Browser (Web)',
+      browserBack: '← Back',
+      browserForward: '→ Forward',
+      browserRefresh: '↻ Refresh',
+      browserNewTab: '+ Tab',
+      browserCloseTab: '✕ Close',
+      browserNextTab: '⇥ Switch',
+      browserUrlPlaceholder: 'URL or search...',
+      browserGo: 'Go',
+      secAppsWindows: 'Apps & Windows',
+      listWindows: 'List Windows',
+      secMacros: 'Macros',
+      noApps: 'Add shortcuts in the PC panel.',
+      noMacros: 'No macros configured in the panel.',
+      secPresentation: 'Presentation',
+      presPrev: '◀ Previous',
+      presNext: 'Next ▶',
+      presStart: 'F5 Start',
+      presBlack: 'Black Screen',
+      presExit: 'Esc Exit',
+      secClipboard: 'Clipboard',
+      clipSend: 'Send to PC',
+      clipGet: 'Get from PC',
+      secPower: 'PC Power',
+      powerLock: '🔒 Lock',
+      powerSuspend: '🌙 Sleep',
+      powerRestart: '↻ Restart',
+      powerShutdown: '⏻ Shut Down',
+      secMouse: 'Mouse',
+      sensitivity: 'Sensitivity',
+      secAppOptions: 'App Options',
+      languageLabel: 'Language / Idioma',
+      unpairBtn: 'Unpair this device',
+      tabMouse: 'Mouse',
+      tabKeyboard: 'Keyboard',
+      tabMedia: 'Media',
+      tabMore: 'More',
+      on: 'ON',
+      off: 'OFF',
+      wakeLockLabel: 'Keep screen awake: ',
+      airMouseLabel: 'Air mouse button on touchpad: ',
+      statusUnpaired: 'Not paired',
+      statusNoNet: 'No network',
+      statusReconnecting: 'Reconnecting...',
+      statusConnecting: 'Connecting...',
+      statusOffline: 'Offline',
+      statusConnected: 'Connected',
+      statusDisconnected: 'Disconnected',
+      statusFailed: 'Error',
+      offlineNoInternet: 'No internet on phone. Check Wi-Fi/cellular and enable Tailscale.',
+      offlineCheckTailscale: 'Turn on Tailscale on your phone or check if the PC is awake.',
+      offlineNoResponse: 'No response from PC. Turn on Tailscale on your phone or check if the PC is awake.',
+      shutdownIn: '{action} PC in {s}s...',
+      shutdownDefaultAction: 'Shutting down',
+      errCode6Digits: 'Enter the 6-digit code shown on your PC.',
+      errInvalidCode: 'Invalid or expired code.',
+      errCannotReachPc: 'Could not reach PC. Enable Tailscale on your phone and check if the PC is awake.',
+      errAccessRevoked: 'Access revoked. Please pair again.',
+      errDeviceDisconnected: 'This device was disconnected. Please pair again.',
+      toastPaired: 'Device paired successfully!',
+      toastClipCopied: 'Text copied from PC to phone!',
+      promptClipFromPc: 'Text from PC (copy below):',
+      promptClipToPc: 'Paste or type text to send to PC:',
+      toastClipSent: 'Sent to PC clipboard',
+      toastAirGranted: 'Motion enabled! Hold the icon to move the cursor.',
+      toastAirDenied: 'Motion permission denied on phone.',
+      toastAirShown: 'Air mouse icon enabled on touchpad',
+      toastAirHidden: 'Air mouse icon hidden from touchpad',
+      toastTextSent: 'Text sent',
+      confirmUnpair: 'Unpair this device? You will need a new code to reconnect.',
+      confirmAltF4: 'Close the active window on your PC (Alt+F4)?',
+      confirmLock: 'Lock the PC now? (You will need to enter your password on the PC to unlock)',
+      confirmSuspend: 'Put the PC to sleep now?',
+      confirmRestart: 'Restart the PC in 30 seconds? (You can cancel during the countdown)',
+      confirmShutdown: 'Shut down the PC in 30 seconds? (You can cancel during the countdown)',
+      confirmPowerFallback: 'Confirm power action?'
+    }
+  };
+
+  let currentLang = localStorage.getItem(STORAGE_LANG) === 'en' ? 'en' : 'pt-BR';
+  let lastStatusState = { state: 'warn', key: 'statusConnecting', rawText: null };
+  let lastMutedState = false;
+  let lastAppsList = [];
+  let lastMacrosList = [];
+  let lastNowPlaying = null;
+
+  function t(key, vars) {
+    const dict = I18N[currentLang] || I18N['pt-BR'];
+    let text = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : (I18N['pt-BR'][key] || key);
+    if (vars) {
+      for (const k of Object.keys(vars)) {
+        text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(vars[k]));
+      }
+    }
+    return text;
+  }
+
+  function applyLanguage(lang, persist = true) {
+    currentLang = lang === 'en' ? 'en' : 'pt-BR';
+    if (persist) localStorage.setItem(STORAGE_LANG, currentLang);
+    document.documentElement.lang = currentLang === 'en' ? 'en' : 'pt-BR';
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      el.placeholder = t(el.dataset.i18nPlaceholder);
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      el.title = t(el.dataset.i18nTitle);
+    });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      el.setAttribute('aria-label', t(el.dataset.i18nAria));
+    });
+    document.querySelectorAll('.lang-choice-btn').forEach((btn) => {
+      btn.classList.toggle('btn-primary', btn.dataset.langSet === currentLang);
+    });
+
+    const devInput = $('deviceNameInput');
+    if (devInput && (devInput.value === 'Meu Celular' || devInput.value === 'Meu iPhone' || devInput.value === 'My Phone')) {
+      devInput.value = t('deviceNameDefault');
+    }
+
+    const fGrid = $('fKeysGrid');
+    const fBtn = $('btnToggleFKeys');
+    if (fBtn && fGrid) {
+      fBtn.textContent = fGrid.classList.contains('hidden') ? t('showFKeys') : t('hideFKeys');
+    }
+
+    const muteBtn = $('btnMute');
+    if (muteBtn) muteBtn.textContent = lastMutedState ? t('muteOn') : t('muteOff');
+
+    if ($('btnWakeLockToggle')) {
+      $('btnWakeLockToggle').textContent = t('wakeLockLabel') + (wakeLockEnabled ? t('on') : t('off'));
+    }
+    if ($('btnAirMouseToggle')) {
+      $('btnAirMouseToggle').textContent = t('airMouseLabel') + (airMouseVisible ? t('on') : t('off'));
+    }
+
+    if (lastStatusState.rawText) {
+      setStatus(lastStatusState.state, lastStatusState.rawText);
+    } else if (lastStatusState.key) {
+      setStatusKey(lastStatusState.state, lastStatusState.key);
+    }
+
+    if (lastNowPlaying) {
+      $('nowPlayingTitle').textContent = lastNowPlaying.title;
+      $('nowPlayingSub').textContent = lastNowPlaying.sub;
+    } else if ($('nowPlayingTitle') && $('nowPlayingSub')) {
+      $('nowPlayingTitle').textContent = t('nothingPlaying');
+      $('nowPlayingSub').textContent = t('windowsGeneralControls');
+    }
+
+    if ($('appsContainer')) renderApps(lastAppsList);
+    if ($('macrosContainer')) renderMacros(lastMacrosList);
+  }
+
+  function setStatusKey(state, key) {
+    lastStatusState = { state, key, rawText: null };
+    setStatus(state, t(key));
+  }
 
   let ws = null;
   let isAuthed = false;
@@ -81,7 +394,7 @@
 
   // ==================== WAKE LOCK ====================
   async function syncWakeLock() {
-    $('btnWakeLockToggle').textContent = 'Manter tela ligada: ' + (wakeLockEnabled ? 'LIGADO' : 'DESLIGADO');
+    $('btnWakeLockToggle').textContent = t('wakeLockLabel') + (wakeLockEnabled ? t('on') : t('off'));
     if (!('wakeLock' in navigator)) return;
     if (!wakeLockEnabled || document.visibilityState !== 'visible') {
       if (wakeLock) {
@@ -141,7 +454,7 @@
     $('tabbar').classList.add('hidden');
     $('app').classList.remove('mode-mouse');
     $('pairError').textContent = errorText;
-    setStatus('warn', 'Sem pareamento');
+    setStatusKey('warn', 'statusUnpaired');
   }
 
   function showMainView() {
@@ -153,11 +466,11 @@
 
   $('pairSubmitBtn').addEventListener('click', async () => {
     const code = $('pairCodeInput').value.replace(/\D/g, '');
-    const deviceName = $('deviceNameInput').value.trim() || 'iPhone';
+    const deviceName = $('deviceNameInput').value.trim() || t('deviceNameDefault');
     $('pairError').textContent = '';
 
     if (code.length !== 6) {
-      $('pairError').textContent = 'Digite os 6 números do código exibido no PC.';
+      $('pairError').textContent = t('errCode6Digits');
       return;
     }
 
@@ -169,21 +482,21 @@
       });
       const data = await res.json();
       if (!res.ok || !data.token) {
-        $('pairError').textContent = data.error || 'Código inválido ou expirado.';
+        $('pairError').textContent = (currentLang === 'en' ? t('errInvalidCode') : (data.error || t('errInvalidCode')));
         return;
       }
       localStorage.setItem(STORAGE_TOKEN, data.token);
       $('pairCodeInput').value = '';
       showMainView();
       connectWs(true);
-      showToast('Aparelho pareado com sucesso!');
+      showToast(t('toastPaired'));
     } catch {
-      $('pairError').textContent = 'Não consegui falar com o PC. Ligue o Tailscale no iPhone e confira se o PC está ligado.';
+      $('pairError').textContent = t('errCannotReachPc');
     }
   });
 
   $('btnUnpair').addEventListener('click', () => {
-    if (!confirm('Remover pareamento deste iPhone? Você precisará digitar um novo código depois.')) return;
+    if (!confirm(t('confirmUnpair'))) return;
     localStorage.removeItem(STORAGE_TOKEN);
     closeWs();
     showPairingView();
@@ -213,14 +526,14 @@
     }
 
     if (!navigator.onLine) {
-      setStatus('err', 'Sem rede');
-      showOfflineBanner('Sem internet no iPhone. Verifique o Wi-Fi/4G e ligue o Tailscale.');
+      setStatusKey('err', 'statusNoNet');
+      showOfflineBanner(t('offlineNoInternet'));
       scheduleReconnect(3000);
       return;
     }
 
     closeWs();
-    setStatus('warn', immediate ? 'Reconectando...' : 'Conectando...');
+    setStatusKey('warn', immediate ? 'statusReconnecting' : 'statusConnecting');
 
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const url = `${proto}//${location.host}/ws/phone`;
@@ -228,8 +541,8 @@
     try {
       ws = new WebSocket(url);
     } catch {
-      setStatus('err', 'Offline');
-      showOfflineBanner('Ligue o Tailscale no iPhone ou verifique se o PC está ligado.');
+      setStatusKey('err', 'statusOffline');
+      showOfflineBanner(t('offlineCheckTailscale'));
       scheduleReconnect(2500);
       return;
     }
@@ -260,7 +573,7 @@
         isAuthed = true;
         lastPongAt = Date.now();
         hideOfflineBanner();
-        setStatus('ok', 'Conectado');
+        setStatusKey('ok', 'statusConnected');
         send({ type: 'status_request' });
         syncWakeLock();
         return;
@@ -269,7 +582,7 @@
       if (msg.type === 'auth_fail') {
         localStorage.removeItem(STORAGE_TOKEN);
         closeWs();
-        showPairingView(msg.error || 'Acesso revogado. Pareie novamente.');
+        showPairingView(currentLang === 'en' ? t('errAccessRevoked') : (msg.error || t('errAccessRevoked')));
         return;
       }
 
@@ -277,6 +590,7 @@
         lastPongAt = Date.now();
         if (lastPingSentAt > 0) {
           const rtt = Math.round(performance.now() - lastPingSentAt);
+          lastStatusState = { state: 'ok', key: null, rawText: `Online ${rtt}ms` };
           setStatus('ok', `Online ${rtt}ms`);
         }
         return;
@@ -295,10 +609,10 @@
       if (msg.type === 'clipboard_value') {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(msg.text || '')
-            .then(() => showToast('Texto copiado do PC para o iPhone!'))
-            .catch(() => prompt('Texto do PC (copie abaixo):', msg.text || ''));
+            .then(() => showToast(t('toastClipCopied')))
+            .catch(() => prompt(t('promptClipFromPc'), msg.text || ''));
         } else {
-          prompt('Texto do PC (copie abaixo):', msg.text || '');
+          prompt(t('promptClipFromPc'), msg.text || '');
         }
         return;
       }
@@ -312,19 +626,19 @@
       if (socket !== ws) return;
       isAuthed = false;
       clearInterval(heartbeatTimer);
-      setStatus('err', 'Desconectado');
+      setStatusKey('err', 'statusDisconnected');
       if (ev.code === 4001) {
         localStorage.removeItem(STORAGE_TOKEN);
-        showPairingView('Este aparelho foi desconectado. Pareie novamente.');
+        showPairingView(t('errDeviceDisconnected'));
         return;
       }
-      showOfflineBanner('Sem resposta do PC. Ligue o Tailscale no iPhone ou verifique se o PC está ligado.');
+      showOfflineBanner(t('offlineNoResponse'));
       scheduleReconnect(2000);
     };
 
     socket.onerror = () => {
       if (socket !== ws) return;
-      setStatus('err', 'Falha');
+      setStatusKey('err', 'statusFailed');
     };
   }
 
@@ -332,7 +646,12 @@
     $('elevatedBanner').classList.toggle('hidden', !s.elevatedWindow);
 
     if (s.shutdownPending && s.shutdownSecondsRemaining > 0) {
-      $('shutdownText').textContent = `${s.shutdownAction || 'Desligando'} o PC em ${s.shutdownSecondsRemaining}s...`;
+      let actionLabel = s.shutdownAction || t('shutdownDefaultAction');
+      if (currentLang === 'en') {
+        if (/reinici/i.test(actionLabel)) actionLabel = 'Restarting';
+        else actionLabel = 'Shutting down';
+      }
+      $('shutdownText').textContent = t('shutdownIn', { action: actionLabel, s: s.shutdownSecondsRemaining });
       $('shutdownBanner').classList.remove('hidden');
     } else {
       $('shutdownBanner').classList.add('hidden');
@@ -343,16 +662,19 @@
       $('volumeLabel').textContent = `${s.volume}%`;
     }
     if (typeof s.muted === 'boolean') {
-      $('btnMute').textContent = s.muted ? '🔇 Mutado' : '🔊 Mudo';
+      lastMutedState = s.muted;
+      $('btnMute').textContent = s.muted ? t('muteOn') : t('muteOff');
       $('btnMute').classList.toggle('btn-active', s.muted);
     }
 
     if (s.nowPlayingTitle) {
+      lastNowPlaying = { title: s.nowPlayingTitle, sub: s.nowPlayingSource || '' };
       $('nowPlayingTitle').textContent = s.nowPlayingTitle;
       $('nowPlayingSub').textContent = s.nowPlayingSource || '';
     } else {
-      $('nowPlayingTitle').textContent = 'Nada tocando agora';
-      $('nowPlayingSub').textContent = 'Controles gerais do Windows';
+      lastNowPlaying = null;
+      $('nowPlayingTitle').textContent = t('nothingPlaying');
+      $('nowPlayingSub').textContent = t('windowsGeneralControls');
     }
 
     $('btnSkipAd').classList.toggle('btn-primary', !!s.adSkipAvailable);
@@ -564,7 +886,7 @@
 
   function syncAirMouseUi() {
     if (airToggleBtn) {
-      airToggleBtn.textContent = 'Movimento do celular no touchpad: ' + (airMouseVisible ? 'LIGADO' : 'DESLIGADO');
+      airToggleBtn.textContent = t('airMouseLabel') + (airMouseVisible ? t('on') : t('off'));
     }
     airBtn.classList.toggle('hidden', !airMouseVisible);
     if (!airMouseVisible) {
@@ -593,13 +915,13 @@
         if (activateIfHolding && airMouseHolding) {
           setAirActive(true);
         } else if (wasFirstTime) {
-          showToast('Movimento liberado! Agora segure o ícone para mover.');
+          showToast(t('toastAirGranted'));
         }
         return true;
       } else {
         airMouseHolding = false;
         setAirActive(false);
-        showToast('Permissão de movimento negada no iPhone.');
+        showToast(t('toastAirDenied'));
         return false;
       }
     } catch {
@@ -672,7 +994,7 @@
     airMouseVisible = !airMouseVisible;
     localStorage.setItem(STORAGE_AIRMOUSE_VISIBLE, airMouseVisible ? '1' : '0');
     syncAirMouseUi();
-    showToast(airMouseVisible ? 'Ícone de movimento ativado no touchpad' : 'Ícone de movimento ocultado do touchpad');
+    showToast(airMouseVisible ? t('toastAirShown') : t('toastAirHidden'));
   });
 
   syncAirMouseUi();
@@ -747,7 +1069,7 @@
     if (!txt) return;
     send({ type: 'text_unicode', text: txt });
     $('draftInput').value = '';
-    showToast('Texto enviado');
+    showToast(t('toastTextSent'));
   });
 
   function toGraphemes(str) {
@@ -882,7 +1204,7 @@
 
   document.querySelectorAll('[data-combo-confirm]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (!confirm('Fechar a janela ativa no PC (Alt+F4)?')) return;
+      if (!confirm(t('confirmAltF4'))) return;
       send({ type: 'key_combo', keys: btn.dataset.comboConfirm.split(',') });
     });
   });
@@ -890,7 +1212,7 @@
   $('btnToggleFKeys').addEventListener('click', () => {
     const grid = $('fKeysGrid');
     const hidden = grid.classList.toggle('hidden');
-    $('btnToggleFKeys').textContent = hidden ? 'Mostrar F1–F12' : 'Ocultar F1–F12';
+    $('btnToggleFKeys').textContent = hidden ? t('showFKeys') : t('hideFKeys');
   });
 
   // ==================== MÍDIA E VOLUME ====================
@@ -934,10 +1256,10 @@
         txt = await navigator.clipboard.readText();
       }
     } catch {}
-    if (!txt) txt = prompt('Cole ou digite o texto para enviar ao PC:') || '';
+    if (!txt) txt = prompt(t('promptClipToPc')) || '';
     if (!txt) return;
     send({ type: 'clipboard_send', text: txt });
-    showToast('Enviado para a área de transferência do PC');
+    showToast(t('toastClipSent'));
   });
 
   $('btnClipGet').addEventListener('click', () => send({ type: 'clipboard_get' }));
@@ -946,12 +1268,12 @@
     btn.addEventListener('click', () => {
       const action = btn.dataset.power;
       const labels = {
-        lock: 'Bloquear o PC agora? (Você precisará digitar sua senha no PC para voltar)',
-        suspend: 'Colocar o PC em suspensão agora?',
-        restart: 'Reiniciar o PC em 30 segundos? (Você poderá cancelar durante a contagem)',
-        shutdown: 'Desligar o PC em 30 segundos? (Você poderá cancelar durante a contagem)'
+        lock: t('confirmLock'),
+        suspend: t('confirmSuspend'),
+        restart: t('confirmRestart'),
+        shutdown: t('confirmShutdown')
       };
-      if (!confirm(labels[action] || 'Confirmar ação de energia?')) return;
+      if (!confirm(labels[action] || t('confirmPowerFallback'))) return;
       send({ type: 'power_action', action });
     });
   });
@@ -962,14 +1284,19 @@
     syncWakeLock();
   });
 
+  document.querySelectorAll('.lang-choice-btn').forEach((btn) => {
+    btn.addEventListener('click', () => applyLanguage(btn.dataset.langSet, true));
+  });
+
   function renderApps(apps) {
+    lastAppsList = Array.isArray(apps) ? apps : [];
     const el = $('appsContainer');
     el.innerHTML = '';
-    if (!apps.length) {
-      el.innerHTML = '<span class="muted">Cadastre atalhos no painel do PC.</span>';
+    if (!lastAppsList.length) {
+      el.innerHTML = `<span class="muted">${t('noApps')}</span>`;
       return;
     }
-    apps.forEach((a) => {
+    lastAppsList.forEach((a) => {
       const b = document.createElement('button');
       b.className = 'btn';
       b.type = 'button';
@@ -980,13 +1307,14 @@
   }
 
   function renderMacros(macros) {
+    lastMacrosList = Array.isArray(macros) ? macros : [];
     const el = $('macrosContainer');
     el.innerHTML = '';
-    if (!macros.length) {
-      el.innerHTML = '<span class="muted">Nenhuma macro cadastrada no painel.</span>';
+    if (!lastMacrosList.length) {
+      el.innerHTML = `<span class="muted">${t('noMacros')}</span>`;
       return;
     }
-    macros.forEach((m) => {
+    lastMacrosList.forEach((m) => {
       const b = document.createElement('button');
       b.className = 'btn';
       b.type = 'button';
@@ -1011,6 +1339,7 @@
   }
 
   // Inicialização
+  applyLanguage(currentLang, false);
   if (localStorage.getItem(STORAGE_TOKEN)) {
     showMainView();
     connectWs(false);

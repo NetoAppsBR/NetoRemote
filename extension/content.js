@@ -232,7 +232,9 @@
   });
 
   // === Pulo Automático (anúncios, abertura/resumo, próximo episódio e "Ainda está assistindo?") ===
+  const i18n = window.NetoI18n;
   const STORAGE_AUTOSKIP = 'auto_skip_settings';
+  const STORAGE_LANG = i18n ? i18n.STORAGE_LANG : 'ui_language';
   const DEFAULT_AUTOSKIP = {
     autoSkipAd: true,
     autoSkipIntro: true,
@@ -240,6 +242,7 @@
     autoStillWatching: true
   };
 
+  let uiLang = i18n ? i18n.DEFAULT_LANG : 'pt-BR';
   let autoSkipSettings = { ...DEFAULT_AUTOSKIP };
   const autoSkip = helper.createAutoSkipController({ countdownDelaySeconds: 5, missingGraceTicks: 2 });
   let countdownIntervalId = null;
@@ -250,11 +253,24 @@
   let overlayEl = null;
   let toastTimeoutId = null;
 
+  function tUi(key, vars) {
+    return i18n ? i18n.t(uiLang, key, vars) : key;
+  }
+
+  function localizedBannerLabel(kind, fallbackLabel) {
+    if (kind === 'intro') return tUi('bannerIntro');
+    if (kind === 'next') return tUi('bannerNext');
+    return fallbackLabel || tUi('bannerIntro');
+  }
+
   function loadAutoSkipSettings() {
     try {
-      chrome.storage.local.get([STORAGE_AUTOSKIP], (data) => {
+      chrome.storage.local.get([STORAGE_AUTOSKIP, STORAGE_LANG], (data) => {
         if (data && data[STORAGE_AUTOSKIP]) {
           autoSkipSettings = { ...DEFAULT_AUTOSKIP, ...data[STORAGE_AUTOSKIP] };
+        }
+        if (data && data[STORAGE_LANG]) {
+          uiLang = i18n ? i18n.normalizeLang(data[STORAGE_LANG]) : data[STORAGE_LANG];
         }
       });
     } catch {
@@ -264,9 +280,18 @@
 
   try {
     chrome.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName !== 'local' || !changes[STORAGE_AUTOSKIP]) return;
-      autoSkipSettings = { ...DEFAULT_AUTOSKIP, ...(changes[STORAGE_AUTOSKIP].newValue || {}) };
-      runAutoSkipCheck();
+      if (areaName !== 'local') return;
+      if (changes[STORAGE_LANG]) {
+        uiLang = i18n ? i18n.normalizeLang(changes[STORAGE_LANG].newValue) : (changes[STORAGE_LANG].newValue || 'pt-BR');
+        if (overlayEl) {
+          const cancelBtn = overlayEl.querySelector('[data-nr-role="cancel"]');
+          if (cancelBtn) cancelBtn.textContent = tUi('bannerCancel');
+        }
+      }
+      if (changes[STORAGE_AUTOSKIP]) {
+        autoSkipSettings = { ...DEFAULT_AUTOSKIP, ...(changes[STORAGE_AUTOSKIP].newValue || {}) };
+        runAutoSkipCheck();
+      }
     });
   } catch {
     // Contexto sem chrome.storage
@@ -312,7 +337,7 @@
       const cancelBtn = document.createElement('button');
       cancelBtn.type = 'button';
       cancelBtn.dataset.nrRole = 'cancel';
-      cancelBtn.textContent = 'Cancelar (Esc)';
+      cancelBtn.textContent = tUi('bannerCancel');
       Object.assign(cancelBtn.style, {
         padding: '6px 12px',
         borderRadius: '8px',
@@ -337,14 +362,18 @@
     return overlayEl;
   }
 
-  function showCountdownBanner(label, seconds) {
+  function showCountdownBanner(kind, fallbackLabel, seconds) {
     clearTimeout(toastTimeoutId);
     const el = ensureOverlayElement();
     if (!el) return;
     const textEl = el.querySelector('[data-nr-role="text"]');
     const cancelBtn = el.querySelector('[data-nr-role="cancel"]');
-    if (textEl) textEl.textContent = `${label} em ${seconds}s`;
-    if (cancelBtn) cancelBtn.style.display = 'inline-block';
+    const label = localizedBannerLabel(kind, fallbackLabel);
+    if (textEl) textEl.textContent = tUi('bannerIn', { label, seconds });
+    if (cancelBtn) {
+      cancelBtn.textContent = tUi('bannerCancel');
+      cancelBtn.style.display = 'inline-block';
+    }
     el.style.display = 'flex';
   }
 
@@ -406,11 +435,11 @@
 
     const step = autoSkip.tickCountdown(!!liveBtn, location.href, now);
     if (step.type === 'update_countdown') {
-      showCountdownBanner(step.label, step.seconds);
+      showCountdownBanner(step.kind, step.label, step.seconds);
     } else if (step.type === 'wake_and_wait') {
       // Player escondeu temporariamente o botão: acorda de novo e segura a contagem
       wakePlayerControls(step.btn);
-      showCountdownBanner(step.label, step.seconds);
+      showCountdownBanner(step.kind, step.label, step.seconds);
     } else if (step.type === 'execute_countdown') {
       stopCountdownTimer();
       hideBanner();
@@ -441,13 +470,13 @@
       setTimeout(() => {
         if (!helper.isElementVisible(adBtn, window)) {
           autoSkip.finishAdAttempt();
-          showQuickToast('Anúncio pulado automaticamente');
+          showQuickToast(tUi('toastAdSkipped'));
           reportState(true);
           return;
         }
         chrome.runtime.sendMessage({ type: 'auto_skip_ad' }, (res) => {
           autoSkip.finishAdAttempt();
-          if (res && res.ok) showQuickToast('Anúncio pulado automaticamente');
+          if (res && res.ok) showQuickToast(tUi('toastAdSkipped'));
           reportState(true);
         });
       }, 300);
@@ -457,7 +486,7 @@
     try {
       chrome.runtime.sendMessage({ type: 'auto_skip_ad' }, (res) => {
         autoSkip.finishAdAttempt();
-        if (res && res.ok) showQuickToast('Anúncio pulado automaticamente');
+        if (res && res.ok) showQuickToast(tUi('toastAdSkipped'));
         reportState(true);
       });
     } catch {
@@ -523,11 +552,11 @@
       } else if (act.type === 'trigger_still_watching') {
         try {
           act.btn.click();
-          showQuickToast('Confirmado: continuando reprodução');
+          showQuickToast(tUi('toastStillWatching'));
           reportState(true);
         } catch {}
       } else if (act.type === 'start_countdown') {
-        showCountdownBanner(act.label, act.seconds);
+        showCountdownBanner(act.kind, act.label, act.seconds);
         startCountdownTimer(siteDef);
       } else if (act.type === 'hide_countdown') {
         stopCountdownTimer();

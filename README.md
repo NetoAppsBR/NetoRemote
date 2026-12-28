@@ -1,6 +1,10 @@
 # NetoRemote
 
+🇧🇷 **Português** | 🇺🇸 [English](README.en.md)
+
 Pule anúncios, aberturas e avisos nos seus streamings automaticamente — e, se quiser, transforme seu celular em um **mouse e controle remoto completo** para o seu PC com Windows.
+
+Disponível em **Português (padrão)** e **Inglês** (você pode trocar o idioma direto na extensão, na aba **Mais (`+`)** do celular e no painel do PC).
 
 Sem anúncios, sem rastreamento, sem assinaturas e 100% gratuito.
 
@@ -38,7 +42,7 @@ Você escolhe como prefere usar:
 - Outros sites com player de vídeo compatível (detecção automática de botões comuns em português e inglês).
 
 ### Como instalar só a extensão (Chrome, Brave ou Edge)
-1. Baixe o arquivo **`NetoRemote-Extensao-v1.1.0.zip`** na aba **Releases** (à direita nesta página) e extraia em uma pasta fixa (por exemplo, em *Documentos*). **Não apague nem mova** essa pasta depois de carregar no navegador.
+1. Baixe o arquivo **`NetoRemote-Extensao-v1.0.0.zip`** na aba **Releases** (à direita nesta página) e extraia em uma pasta fixa (por exemplo, em *Documentos*). **Não apague nem mova** essa pasta depois de carregar no navegador.
 2. Abra a página de extensões do seu navegador:
    - **Chrome:** `chrome://extensions`
    - **Brave:** `brave://extensions`

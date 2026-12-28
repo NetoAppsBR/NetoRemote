@@ -29,7 +29,7 @@ function resolveRemoteControlEnabled(data) {
   if (typeof data[STORAGE_REMOTE_ENABLED] === 'boolean') {
     return data[STORAGE_REMOTE_ENABLED];
   }
-  // Compatibilidade: usuários já pareados antes da v1.1 continuam com o controle remoto ligado
+  // Compatibilidade: usuários já pareados continuam com o controle remoto ligado
   return Boolean(data[STORAGE_TOKEN]);
 }
 
@@ -576,11 +576,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .then((r) => r.json().then((body) => ({ ok: r.ok, body })))
       .then(async ({ ok, body }) => {
         if (pairStartGen !== remoteStateGen && !remoteControlEnabled) {
-          sendResponse({ ok: false, error: 'Controle remoto foi desligado durante o pareamento.' });
+          sendResponse({ ok: false, errorCode: 'cancelled', error: 'Controle remoto foi desligado durante o pareamento.' });
           return;
         }
         if (!ok || !body.token) {
-          sendResponse({ ok: false, error: body.error || 'Código inválido.' });
+          sendResponse({ ok: false, errorCode: 'invalid_code', error: body.error || 'Código inválido.' });
           return;
         }
         const myGen = ++remoteStateGen;
@@ -591,7 +591,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           [STORAGE_REMOTE_ENABLED]: true
         });
         if (myGen !== remoteStateGen || !remoteControlEnabled) {
-          sendResponse({ ok: false, error: 'Controle remoto foi desligado durante o pareamento.' });
+          sendResponse({ ok: false, errorCode: 'cancelled', error: 'Controle remoto foi desligado durante o pareamento.' });
           return;
         }
         ensureKeepaliveAlarm();
@@ -599,7 +599,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         connectWebSocket(body.token, port);
         sendResponse({ ok: true });
       })
-      .catch(() => sendResponse({ ok: false, error: 'Servidor NetoRemote não encontrado em 127.0.0.1:' + port }));
+      .catch(() => sendResponse({ ok: false, errorCode: 'server_unreachable', port, error: 'Servidor NetoRemote não encontrado em 127.0.0.1:' + port }));
     return true;
   }
 });

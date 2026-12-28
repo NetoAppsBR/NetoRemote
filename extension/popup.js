@@ -1,21 +1,30 @@
 (() => {
   'use strict';
-  const DEFAULT_PAIR_MSG = 'Gere o código no painel local do NetoRemote.';
+  const i18n = (typeof window !== 'undefined' && window.NetoI18n) || (typeof globalThis !== 'undefined' && globalThis.NetoI18n);
+  const STORAGE_LANG = i18n ? i18n.STORAGE_LANG : 'ui_language';
+  let currentLang = i18n ? i18n.DEFAULT_LANG : 'pt-BR';
+  let lastStatus = null;
+  let customPairMsg = false;
 
-  const dot = document.getElementById('dot');
-  const statusText = document.getElementById('statusText');
-  const remoteDetails = document.getElementById('remoteDetails');
-  const pairSection = document.getElementById('pairSection');
-  const showRepairBtn = document.getElementById('showRepairBtn');
-  const pairMsg = document.getElementById('pairMsg');
-  const tabsBox = document.getElementById('tabsBox');
-  const codeInput = document.getElementById('codeInput');
+  const $ = (id) => document.getElementById(id);
+  const t = (key, vars) => (i18n ? i18n.t(currentLang, key, vars) : key);
 
-  const optSkipAd = document.getElementById('optSkipAd');
-  const optSkipIntro = document.getElementById('optSkipIntro');
-  const optNextEpisode = document.getElementById('optNextEpisode');
-  const optStillWatching = document.getElementById('optStillWatching');
-  const optRemoteControl = document.getElementById('optRemoteControl');
+  const dot = $('dot');
+  const statusText = $('statusText');
+  const remoteDetails = $('remoteDetails');
+  const pairSection = $('pairSection');
+  const showRepairBtn = $('showRepairBtn');
+  const pairMsg = $('pairMsg');
+  const tabsBox = $('tabsBox');
+  const codeInput = $('codeInput');
+  const langPtBtn = $('langPtBtn');
+  const langEnBtn = $('langEnBtn');
+
+  const optSkipAd = $('optSkipAd');
+  const optSkipIntro = $('optSkipIntro');
+  const optNextEpisode = $('optNextEpisode');
+  const optStillWatching = $('optStillWatching');
+  const optRemoteControl = $('optRemoteControl');
 
   let repairManuallyOpened = false;
   let reconnectTimers = [];
@@ -36,6 +45,52 @@
     if (navigator.userAgent.includes('Edg/')) return 'Edge';
     return 'Chrome';
   }
+
+  function setText(id, key) {
+    const el = $(id);
+    if (el) el.textContent = t(key);
+  }
+
+  function applyStaticLanguage() {
+    if (document.documentElement) {
+      document.documentElement.lang = currentLang === 'en' ? 'en' : 'pt-BR';
+    }
+    if (langPtBtn) langPtBtn.classList.toggle('active', currentLang !== 'en');
+    if (langEnBtn) langEnBtn.classList.toggle('active', currentLang === 'en');
+
+    setText('secAutoSkip', 'secAutoSkip');
+    setText('optSkipAdTitle', 'optSkipAdTitle');
+    setText('optSkipAdSub', 'optSkipAdSub');
+    setText('optSkipIntroTitle', 'optSkipIntroTitle');
+    setText('optSkipIntroSub', 'optSkipIntroSub');
+    setText('optNextEpTitle', 'optNextEpTitle');
+    setText('optNextEpSub', 'optNextEpSub');
+    setText('optStillWatchingTitle', 'optStillWatchingTitle');
+    setText('optStillWatchingSub', 'optStillWatchingSub');
+    setText('secRemote', 'secRemote');
+    setText('optRemoteTitle', 'optRemoteTitle');
+    setText('optRemoteSub', 'optRemoteSub');
+    setText('pairBtn', 'pairBtn');
+    setText('showRepairBtn', 'repairBtn');
+
+    const remoteNote = $('remoteNote');
+    if (remoteNote) remoteNote.innerHTML = t('remoteNoteHtml');
+    if (codeInput) codeInput.placeholder = t('codePlaceholder');
+    if (!customPairMsg && pairMsg) pairMsg.textContent = t('pairDefaultMsg');
+  }
+
+  function setLanguage(lang, persist = true) {
+    currentLang = i18n ? i18n.normalizeLang(lang) : (lang === 'en' ? 'en' : 'pt-BR');
+    customPairMsg = false;
+    applyStaticLanguage();
+    if (lastStatus) renderStatus(lastStatus);
+    if (persist && chrome.storage && chrome.storage.local) {
+      try { chrome.storage.local.set({ [STORAGE_LANG]: currentLang }); } catch {}
+    }
+  }
+
+  if (langPtBtn) langPtBtn.addEventListener('click', () => setLanguage('pt-BR', true));
+  if (langEnBtn) langEnBtn.addEventListener('click', () => setLanguage('en', true));
 
   function applyAutoSkipUi(autoSkip) {
     if (!autoSkip) return;
@@ -64,22 +119,24 @@
   });
 
   function renderStatus(res) {
+    lastStatus = res;
     const remoteOn = !!res.remoteControlEnabled;
     optRemoteControl.checked = remoteOn;
 
     if (!remoteOn) {
       clearReconnectTimers();
       repairManuallyOpened = false;
-      pairMsg.textContent = DEFAULT_PAIR_MSG;
+      customPairMsg = false;
+      pairMsg.textContent = t('pairDefaultMsg');
       dot.className = 'dot ok';
-      statusText.textContent = 'Pulo automático ativo';
+      statusText.textContent = t('statusAutoSkipActive');
       remoteDetails.classList.add('hidden');
     } else {
       remoteDetails.classList.remove('hidden');
       dot.className = 'dot ' + (res.connected ? 'ok' : 'warn');
       statusText.textContent = res.connected
-        ? 'Conectado ao NetoRemote'
-        : (res.paired ? 'Pareado (aguardando aplicativo no PC)' : 'Controle remoto: falta parear');
+        ? t('statusConnected')
+        : (res.paired ? t('statusPairedWaiting') : t('statusNeedsPairing'));
 
       if (res.paired && !repairManuallyOpened) {
         pairSection.classList.add('hidden');
@@ -93,9 +150,11 @@
     applyAutoSkipUi(res.autoSkip);
 
     if (res.tabs && res.tabs.length > 0) {
-      tabsBox.textContent = 'Abas detectadas: ' + res.tabs.map((t) => `${t.site} (${t.playing ? 'tocando' : 'pausado'})`).join(', ');
+      tabsBox.textContent = t('tabsDetectedPrefix') + res.tabs
+        .map((tab) => `${tab.site} (${tab.playing ? t('tabPlaying') : t('tabPaused')})`)
+        .join(', ');
     } else {
-      tabsBox.textContent = 'Nenhuma aba de vídeo detectada.';
+      tabsBox.textContent = t('tabsNone');
     }
   }
 
@@ -124,27 +183,51 @@
     showRepairBtn.classList.add('hidden');
   });
 
-  document.getElementById('pairBtn').addEventListener('click', () => {
+  $('pairBtn').addEventListener('click', () => {
     const code = codeInput.value.replace(/\D/g, '');
     if (code.length !== 6) {
-      pairMsg.textContent = 'Digite o código de 6 dígitos.';
+      customPairMsg = true;
+      pairMsg.textContent = t('errCodeLength');
       return;
     }
     chrome.runtime.sendMessage({ type: 'popup_pair', code, browserName: detectBrowserName() }, (res) => {
+      customPairMsg = true;
       if (chrome.runtime.lastError) {
-        pairMsg.textContent = 'Falha ao falar com a extensão. Tente novamente.';
+        pairMsg.textContent = t('errExtComm');
         return;
       }
       if (res && res.ok) {
-        pairMsg.textContent = 'Pareado com sucesso!';
+        pairMsg.textContent = t('pairSuccess');
         codeInput.value = '';
         repairManuallyOpened = false;
         if (optRemoteControl.checked) scheduleReconnectRefresh();
+      } else if (res && res.errorCode === 'cancelled') {
+        pairMsg.textContent = t('errPairCancelled');
+      } else if (res && res.errorCode === 'server_unreachable') {
+        pairMsg.textContent = t('errServerNotFound', { port: res.port || 47801 });
+      } else if (res && res.errorCode === 'invalid_code' && currentLang === 'en') {
+        pairMsg.textContent = t('errInvalidCode');
       } else {
-        pairMsg.textContent = (res && res.error) || 'Falha ao parear.';
+        pairMsg.textContent = (res && res.error) || t('errPairFailed');
       }
     });
   });
 
-  refresh();
+  function init() {
+    applyStaticLanguage();
+    if (chrome.storage && chrome.storage.local) {
+      try {
+        chrome.storage.local.get([STORAGE_LANG], (d) => {
+          if (!chrome.runtime.lastError && d && d[STORAGE_LANG]) {
+            setLanguage(d[STORAGE_LANG], false);
+          }
+          refresh();
+        });
+        return;
+      } catch {}
+    }
+    refresh();
+  }
+
+  init();
 })();
