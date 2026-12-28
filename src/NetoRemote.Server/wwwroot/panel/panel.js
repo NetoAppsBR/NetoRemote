@@ -10,16 +10,16 @@
       statusSummary: 'Porta celular: {phonePort} • Porta local: {localPort} • {state}',
       statePaused: 'PAUSADO',
       stateActive: 'ATIVO',
-      tsNotConnected: 'Tailscale: não conectado',
+      lanNotConnected: 'Wi-Fi: sem rede local',
       extConnected: 'Extensão: conectada',
       extOffline: 'Extensão: offline',
       sec1Title: '1. Parear Celular',
-      sec1Help: '1) Aponte a câmera do celular para o QR Code e abra no navegador.<br>2) Toque em <strong>Compartilhar → Adicionar à Tela de Início</strong>.<br>3) Abra o ícone <strong>NetoRemote</strong> na Tela de Início e digite o código abaixo.',
+      sec1Help: '1) Conecte o celular no <strong>mesmo Wi-Fi</strong> do PC, aponte a câmera para o QR Code e abra no navegador.<br>2) Toque em <strong>Compartilhar → Adicionar à Tela de Início</strong>.<br>3) Abra o ícone <strong>NetoRemote</strong> na Tela de Início e digite o código abaixo.',
+      lblLanIpSelect: 'Trocar endereço de rede do QR Code',
       btnGenPhoneCode: 'Gerar Código de 6 Dígitos',
       phoneCodeInfo: 'Uso único, válido por 5 minutos.',
       pairedDevicesTitle: 'Aparelhos Pareados',
       thName: 'Nome',
-      thTailscaleAccount: 'Conta Tailscale',
       thPairedAt: 'Pareado em',
       thAction: 'Ação',
       sec2Title: '2. Extensão do Navegador (Brave / Chrome / Edge)',
@@ -62,9 +62,10 @@
       btnAddMacro: 'Salvar Macro',
       thMacro: 'Macro',
       thSteps: 'Passos',
-      sec7Title: '7. Segurança, Tailscale e Modo Administrador',
-      lblTailscaleHost: 'Endereço Tailscale do PC (detectado automaticamente)',
-      lblAllowedUser: 'Restringir à minha conta Tailscale (camada extra opcional)',
+      sec7Title: '7. Segurança, Rede Wi-Fi e Modo Administrador',
+      lblLocalHostOverride: 'IP local manual (opcional — deixe vazio para detectar automaticamente)',
+      localHostOverridePlaceholder: 'Ex.: 192.168.1.50',
+      lanSecurityNote: 'O NetoRemote aceita conexões apenas de aparelhos na mesma rede Wi-Fi/local. Se o celular não abrir o endereço, verifique se a rede do Windows está marcada como Rede Privada.',
       btnSaveSecurity: 'Salvar Rede e Segurança',
       adminTitle: 'Controlar janelas de administrador (Desligado por padrão)',
       adminHelp: 'Por padrão o NetoRemote roda sem privilégios de administrador. Ative esta opção apenas se precisar controlar janelas elevadas (cria tarefa agendada com privilégios máximos; apps abertos pelos atalhos continuam sem elevação; tela de bloqueio e UAC continuam fora do escopo).',
@@ -101,16 +102,16 @@
       statusSummary: 'Phone port: {phonePort} • Local port: {localPort} • {state}',
       statePaused: 'PAUSED',
       stateActive: 'ACTIVE',
-      tsNotConnected: 'Tailscale: not connected',
+      lanNotConnected: 'Wi-Fi: no local network',
       extConnected: 'Extension: connected',
       extOffline: 'Extension: offline',
       sec1Title: '1. Pair Phone',
-      sec1Help: '1) Scan the QR Code with your phone camera and open it in the browser.<br>2) Tap <strong>Share → Add to Home Screen</strong>.<br>3) Open the <strong>NetoRemote</strong> icon on your Home Screen and enter the code below.',
+      sec1Help: '1) Connect your phone to the <strong>same Wi-Fi</strong> as your PC, scan the QR Code and open it in the browser.<br>2) Tap <strong>Share → Add to Home Screen</strong>.<br>3) Open the <strong>NetoRemote</strong> icon on your Home Screen and enter the code below.',
+      lblLanIpSelect: 'Switch QR Code network address',
       btnGenPhoneCode: 'Generate 6-Digit Code',
       phoneCodeInfo: 'One-time use, valid for 5 minutes.',
       pairedDevicesTitle: 'Paired Devices',
       thName: 'Name',
-      thTailscaleAccount: 'Tailscale Account',
       thPairedAt: 'Paired at',
       thAction: 'Action',
       sec2Title: '2. Browser Extension (Brave / Chrome / Edge)',
@@ -153,9 +154,10 @@
       btnAddMacro: 'Save Macro',
       thMacro: 'Macro',
       thSteps: 'Steps',
-      sec7Title: '7. Security, Tailscale & Admin Mode',
-      lblTailscaleHost: 'PC Tailscale address (auto-detected)',
-      lblAllowedUser: 'Restrict to my Tailscale account (optional extra layer)',
+      sec7Title: '7. Security, Wi-Fi Network & Admin Mode',
+      lblLocalHostOverride: 'Manual local IP (optional — leave blank to auto-detect)',
+      localHostOverridePlaceholder: 'e.g. 192.168.1.50',
+      lanSecurityNote: 'NetoRemote only accepts devices on the same Wi-Fi/local network. If your phone cannot open the address, make sure your Windows network is set to Private.',
       btnSaveSecurity: 'Save Network & Security',
       adminTitle: 'Control administrator windows (Off by default)',
       adminHelp: 'By default NetoRemote runs without administrator privileges. Enable this only if you need to control elevated windows (creates a scheduled task; launched apps remain standard; lock screen and UAC remain protected by Windows).',
@@ -189,6 +191,7 @@
 
   let currentLang = localStorage.getItem(STORAGE_LANG) === 'en' ? 'en' : 'pt-BR';
   let lastDashboardData = null;
+  let selectedPreviewHost = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -271,9 +274,9 @@
       state: data.paused ? t('statePaused') : t('stateActive')
     });
 
-    const tsBadge = $('tailscaleBadge');
-    tsBadge.textContent = data.tailscaleConnected ? `Tailscale: ${data.tailscaleHost}` : t('tsNotConnected');
-    tsBadge.className = 'badge ' + (data.tailscaleConnected ? 'badge-ok' : 'badge-warn');
+    const lanBadge = $('lanBadge');
+    lanBadge.textContent = data.lanConnected ? `Wi-Fi: ${data.localHost}:${data.phonePort}` : t('lanNotConnected');
+    lanBadge.className = 'badge ' + (data.lanConnected ? 'badge-ok' : 'badge-warn');
 
     const sBadge = $('sinricBadge');
     sBadge.textContent = `Sinric: ${data.sinricStatus}`;
@@ -283,12 +286,34 @@
     eBadge.textContent = data.extensionConnected ? t('extConnected') : t('extOffline');
     eBadge.className = 'badge ' + (data.extensionConnected ? 'badge-ok' : 'badge-warn');
 
-    const phoneUrl = data.tailscaleHost ? `https://${data.tailscaleHost}` : `http://127.0.0.1:${data.phonePort}`;
-    $('tailscaleUrlText').textContent = phoneUrl;
+    const availableIps = Array.isArray(data.availableLocalIps) ? data.availableLocalIps : [];
+    const defaultHost = data.localHost || availableIps[0] || '127.0.0.1';
+    if (!selectedPreviewHost || (availableIps.length && !availableIps.includes(selectedPreviewHost) && selectedPreviewHost !== data.localHost)) {
+      selectedPreviewHost = defaultHost;
+    }
+
+    const ipPickerWrap = $('lanIpPickerWrap');
+    const ipSelect = $('lanIpSelect');
+    const pickerOptions = Array.from(new Set([data.localHost, ...availableIps].filter(Boolean)));
+    if (pickerOptions.length > 1) {
+      ipPickerWrap.style.display = 'block';
+      ipSelect.innerHTML = '';
+      pickerOptions.forEach((ip) => {
+        const opt = document.createElement('option');
+        opt.value = ip;
+        opt.textContent = `http://${ip}:${data.phonePort}`;
+        if (ip === selectedPreviewHost) opt.selected = true;
+        ipSelect.appendChild(opt);
+      });
+    } else {
+      ipPickerWrap.style.display = 'none';
+    }
+
+    const phoneUrl = `http://${selectedPreviewHost || defaultHost}:${data.phonePort}`;
+    $('lanUrlText').textContent = phoneUrl;
     $('qrContainer').innerHTML = window.NetoQrSvg.renderSvg(phoneUrl, 200);
 
-    $('tailscaleHostInput').value = data.tailscaleHost || '';
-    $('allowedTailscaleUser').value = data.allowedTailscaleUserLogin || '';
+    $('localHostOverrideInput').value = data.localHostOverride || '';
     $('sinricDeviceId').value = data.sinricDeviceId || '';
     $('vlcPort').value = data.vlcPort || 8080;
     $('skipIntroSec').value = data.localSkipIntroSeconds || 85;
@@ -315,10 +340,10 @@
 
   function renderDevices(list) {
     const tbody = $('devicesTable');
-    tbody.innerHTML = list.length ? '' : `<tr><td colspan="4" class="muted">${escapeHtml(t('emptyDevices'))}</td></tr>`;
+    tbody.innerHTML = list.length ? '' : `<tr><td colspan="3" class="muted">${escapeHtml(t('emptyDevices'))}</td></tr>`;
     list.forEach((d) => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(d.name)}</td><td>${escapeHtml(d.tailscaleUser || '-')}</td><td>${new Date(d.pairedAtUtc).toLocaleString(currentLang)}</td><td><button class="danger" type="button">${escapeHtml(t('btnRevoke'))}</button></td>`;
+      tr.innerHTML = `<td>${escapeHtml(d.name)}</td><td>${new Date(d.pairedAtUtc).toLocaleString(currentLang)}</td><td><button class="danger" type="button">${escapeHtml(t('btnRevoke'))}</button></td>`;
       tr.querySelector('button').addEventListener('click', async () => {
         await api(`/api/admin/devices/${d.id}`, 'DELETE');
         showToast(t('toastDeviceRevoked'));
@@ -462,10 +487,15 @@
     loadDashboard();
   });
 
+  $('lanIpSelect')?.addEventListener('change', (e) => {
+    selectedPreviewHost = e.target.value;
+    if (lastDashboardData) renderDashboardData(lastDashboardData);
+  });
+
   $('btnSaveSecurity').addEventListener('click', async () => {
+    selectedPreviewHost = null;
     await api('/api/admin/security', 'POST', {
-      tailscaleHost: $('tailscaleHostInput').value.trim(),
-      allowedTailscaleUserLogin: $('allowedTailscaleUser').value.trim()
+      localHostOverride: $('localHostOverrideInput').value.trim()
     });
     showToast(t('toastSecuritySaved'));
     loadDashboard();

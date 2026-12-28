@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text.Json;
 using NetoRemote.Core.Config;
 using NetoRemote.Core.Security;
 using Xunit;
@@ -16,7 +18,7 @@ public sealed class SecurityAndPairingTests
         var active = service.GeneratePairingCode(forExtension: false);
         Assert.Equal(6, active.Code.Length);
 
-        var first = service.RedeemPhoneCode(active.Code, "Meu iPhone", "usuario@example.com", config);
+        var first = service.RedeemPhoneCode(active.Code, "Meu Celular", config);
         Assert.True(first.Success);
         Assert.False(string.IsNullOrWhiteSpace(first.PlainToken));
 
@@ -26,7 +28,7 @@ public sealed class SecurityAndPairingTests
         Assert.NotNull(service.ValidatePhoneToken(first.PlainToken, config));
 
         // Uso único: segunda tentativa com o mesmo código falha
-        var second = service.RedeemPhoneCode(active.Code, "Outro", null, config);
+        var second = service.RedeemPhoneCode(active.Code, "Outro", config);
         Assert.False(second.Success);
     }
 
@@ -39,7 +41,7 @@ public sealed class SecurityAndPairingTests
         var active = service.GeneratePairingCode();
 
         now = now.AddMinutes(6);
-        var res = service.RedeemPhoneCode(active.Code, "iPhone", null, config);
+        var res = service.RedeemPhoneCode(active.Code, "iPhone", config);
 
         Assert.False(res.Success);
         Assert.Contains("expirado", res.Error, StringComparison.OrdinalIgnoreCase);
@@ -53,12 +55,12 @@ public sealed class SecurityAndPairingTests
         var active = service.GeneratePairingCode();
         var wrong = active.Code == "000000" ? "111111" : "000000";
 
-        Assert.False(service.RedeemPhoneCode(wrong, "A", null, config).Success);
-        Assert.False(service.RedeemPhoneCode(wrong, "A", null, config).Success);
-        Assert.False(service.RedeemPhoneCode(wrong, "A", null, config).Success);
+        Assert.False(service.RedeemPhoneCode(wrong, "A", config).Success);
+        Assert.False(service.RedeemPhoneCode(wrong, "A", config).Success);
+        Assert.False(service.RedeemPhoneCode(wrong, "A", config).Success);
 
         // Mesmo o código correto agora deve ser rejeitado
-        var fourth = service.RedeemPhoneCode(active.Code, "A", null, config);
+        var fourth = service.RedeemPhoneCode(active.Code, "A", config);
         Assert.False(fourth.Success);
     }
 
@@ -68,7 +70,7 @@ public sealed class SecurityAndPairingTests
         var service = new TokenService();
         var config = new AppConfig();
         var active = service.GeneratePairingCode();
-        var paired = service.RedeemPhoneCode(active.Code, "iPhone", null, config);
+        var paired = service.RedeemPhoneCode(active.Code, "iPhone", config);
 
         Assert.NotNull(service.ValidatePhoneToken(paired.PlainToken, config));
         Assert.True(service.RevokePhoneDevice(paired.DeviceId!, config));
@@ -76,83 +78,136 @@ public sealed class SecurityAndPairingTests
         Assert.Null(service.ValidatePhoneToken("token-completamente-invalido", config));
     }
 
-    [Fact]
-    public void OriginHostValidator_RejectsUnauthorizedHostAndOrigin()
+    [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("::1", true)]
+    [InlineData("192.168.1.25", true)]
+    [InlineData("10.0.0.15", true)]
+    [InlineData("172.16.5.2", true)]
+    [InlineData("172.31.255.254", true)]
+    [InlineData("::ffff:192.168.0.10", true)]
+    [InlineData("fe80::1", true)]
+    [InlineData("fd12:3456:789a::1", true)]
+    [InlineData("8.8.8.8", false)]
+    [InlineData("172.32.0.1", false)]
+    [InlineData("169.254.10.20", false)]
+    [InlineData("100.64.0.2", false)]
+    public void PrivateIpCheck_AllowsOnlyPrivateAndLoopbackAddresses(string ipText, bool expected)
     {
-        var cfg = new AppConfig
-        {
-            TailscaleHost = "meu-pc.tail1234.ts.net",
-            AllowedTailscaleUserLogin = "usuario@example.com"
-        };
+        var ip = IPAddress.Parse(ipText);
+        Assert.Equal(expected, OriginHostValidator.IsPrivateOrLoopbackIp(ip));
+    }
 
-        // Válido via Tailscale HTTPS com login correto
-        var ok = OriginHostValidator.ValidatePhoneRequest(
-            "meu-pc.tail1234.ts.net",
-            "https://meu-pc.tail1234.ts.net",
-            "usuario@example.com",
+    [Fact]
+    public void OriginHostValidator_AllowsLocalWifi_AndRejectsUnauthorizedHostOriginOrPublicIp()
+    {
+        var cfg = new AppConfig { PhonePort = 47800 };
+        var localHosts = new[] { "192.168.1.50", "pc-sala", "pc-sala.local" };
+        var lanPhoneIp = IPAddress.Parse("192.168.1.88");
+        var publicIp = IPAddress.Parse("8.8.8.8");
+
+        // Válido via Wi-Fi local (HTTP na porta correta)
+        var okLan = OriginHostValidator.ValidatePhoneRequest(
+            "192.168.1.50:47800",
+            "http://192.168.1.50:47800",
+            lanPhoneIp,
+            localHosts,
             isWebSocketOrMutating: true,
             cfg);
-        Assert.True(ok.Allowed);
+        Assert.True(okLan.Allowed);
+
+        // IP público sempre rejeitado (mesmo com Host/Origin batendo)
+        var blockedPublic = OriginHostValidator.ValidatePhoneRequest(
+            "192.168.1.50:47800",
+            "http://192.168.1.50:47800",
+            publicIp,
+            localHosts,
+            isWebSocketOrMutating: true,
+            cfg);
+        Assert.False(blockedPublic.Allowed);
 
         // Origin malicioso (CSWSH / CSRF)
         var badOrigin = OriginHostValidator.ValidatePhoneRequest(
-            "meu-pc.tail1234.ts.net",
-            "https://evil.example.com",
-            "usuario@example.com",
+            "192.168.1.50:47800",
+            "http://evil.example.com:47800",
+            lanPhoneIp,
+            localHosts,
             isWebSocketOrMutating: true,
             cfg);
         Assert.False(badOrigin.Allowed);
 
-        // HTTP inseguro em host .ts.net
-        var httpOrigin = OriginHostValidator.ValidatePhoneRequest(
-            "meu-pc.tail1234.ts.net",
-            "http://meu-pc.tail1234.ts.net",
-            "usuario@example.com",
+        // Host desconhecido (DNS rebinding)
+        var badHost = OriginHostValidator.ValidatePhoneRequest(
+            "evil.example.com:47800",
+            "http://evil.example.com:47800",
+            lanPhoneIp,
+            localHosts,
             isWebSocketOrMutating: true,
             cfg);
-        Assert.False(httpOrigin.Allowed);
-
-        // Outro usuário do Tailscale rejeitado (Melhoria 4)
-        var wrongUser = OriginHostValidator.ValidatePhoneRequest(
-            "meu-pc.tail1234.ts.net",
-            "https://meu-pc.tail1234.ts.net",
-            "outro@example.com",
-            isWebSocketOrMutating: true,
-            cfg);
-        Assert.False(wrongUser.Allowed);
+        Assert.False(badHost.Allowed);
 
         // Sem Origin em WebSocket rejeitado
         var missingOrigin = OriginHostValidator.ValidatePhoneRequest(
-            "meu-pc.tail1234.ts.net",
+            "192.168.1.50:47800",
             null,
-            "usuario@example.com",
+            lanPhoneIp,
+            localHosts,
             isWebSocketOrMutating: true,
             cfg);
         Assert.False(missingOrigin.Allowed);
 
-        // Origin loopback em porta diferente (ex.: outro app local na porta 9999) rejeitado
-        var wrongLoopbackPort = OriginHostValidator.ValidatePhoneRequest(
-            "127.0.0.1:47800",
-            "http://127.0.0.1:9999",
-            null,
+        // Origin em porta diferente (ex.: outro app local na porta 9999) rejeitado
+        var wrongPort = OriginHostValidator.ValidatePhoneRequest(
+            "192.168.1.50:47800",
+            "http://192.168.1.50:9999",
+            lanPhoneIp,
+            localHosts,
             isWebSocketOrMutating: true,
             cfg);
-        Assert.False(wrongLoopbackPort.Allowed);
+        Assert.False(wrongPort.Allowed);
 
         // Origin loopback na porta correta aceito
         var okLoopback = OriginHostValidator.ValidatePhoneRequest(
             "127.0.0.1:47800",
             "http://127.0.0.1:47800",
-            null,
+            IPAddress.Loopback,
+            localHosts,
             isWebSocketOrMutating: true,
             cfg);
         Assert.True(okLoopback.Allowed);
     }
 
     [Fact]
+    public void LegacyConfigJson_WithOldTailscaleFields_DeserializesCleanly()
+    {
+        const string legacyJson = """
+        {
+          "PhonePort": 47800,
+          "LocalPort": 47801,
+          "TailscaleHost": "meu-pc.tail1234.ts.net",
+          "AllowedTailscaleUserLogin": "usuario@example.com",
+          "PairedDevices": [
+            {
+              "Id": "abc",
+              "Name": "Meu iPhone",
+              "TokenHashHex": "deadbeef",
+              "TailscaleUser": "usuario@example.com"
+            }
+          ]
+        }
+        """;
+
+        var cfg = JsonSerializer.Deserialize<AppConfig>(legacyJson);
+        Assert.NotNull(cfg);
+        Assert.Equal(47800, cfg!.PhonePort);
+        Assert.Single(cfg.PairedDevices);
+        Assert.Equal("Meu iPhone", cfg.PairedDevices[0].Name);
+    }
+
+    [Fact]
     public void OriginHostValidator_PanelRejectsNonLocalhostAndWrongPort()
     {
-        var badHost = OriginHostValidator.ValidateLocalPanelRequest("meu-pc.tail1234.ts.net", "https://meu-pc.tail1234.ts.net", 47801, true);
+        var badHost = OriginHostValidator.ValidateLocalPanelRequest("192.168.1.50:47801", "http://192.168.1.50:47801", 47801, true);
         Assert.False(badHost.Allowed);
 
         var wrongPort = OriginHostValidator.ValidateLocalPanelRequest("127.0.0.1:47801", "http://127.0.0.1:47800", 47801, true);

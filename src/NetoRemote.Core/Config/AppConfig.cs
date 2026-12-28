@@ -6,8 +6,7 @@ public sealed class AppConfig
 {
     public int PhonePort { get; set; } = 47800;
     public int LocalPort { get; set; } = 47801;
-    public string? TailscaleHost { get; set; }
-    public string? AllowedTailscaleUserLogin { get; set; }
+    public string? LocalHostOverride { get; set; }
     public string ExtensionFixedId { get; set; } = "gjlmoabciclopoecegbajjlhdobkapkd";
     public int LocalSkipIntroSeconds { get; set; } = 85;
     public bool AdminControlEnabled { get; set; } = false;
@@ -40,7 +39,6 @@ public sealed class PairedDeviceRecord
     public string TokenHashHex { get; set; } = "";
     public DateTimeOffset PairedAtUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? LastSeenUtc { get; set; }
-    public string? TailscaleUser { get; set; }
 }
 
 public sealed class PairedExtensionRecord

@@ -8,7 +8,7 @@ body:
       value: |
         Obrigado por ajudar a melhorar o **NetoRemote**! Quanto mais detalhes, mais fácil de resolver.
 
-        > **Importante (privacidade):** **NUNCA cole aqui** AppKey, AppSecret ou DeviceId da Alexa/Sinric Pro, senha do VLC, tokens ou seu endereço real do Tailscale.
+        > **Importante (privacidade):** **NUNCA cole aqui** AppKey, AppSecret ou DeviceId da Alexa/Sinric Pro, senha do VLC, tokens ou seu endereço IP local.
   - type: input
     id: versao
     attributes:

@@ -10,15 +10,13 @@ public sealed record ConnectionHeaderSnapshot(
     string RemoteIp,
     string? Host,
     string? Origin,
-    string? TailscaleUserLogin,
-    string? TailscaleUserName,
     string? ForwardedFor,
     string? ForwardedProto,
     string? UserAgent);
 
 /// <summary>
-/// Ring buffer de diagnósticos de cabeçalhos reais recebidos (HTTP e WebSocket),
-/// útil na Fase 0 para inspecionar cabeçalhos do Tailscale Serve sem registrar tokens ou cookies.
+/// Ring buffer de diagnósticos de cabeçalhos reais recebidos (HTTP e WebSocket)
+/// na rede local, sem registrar tokens ou cookies.
 /// </summary>
 public sealed class ConnectionHeaderLog
 {

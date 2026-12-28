@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using NetoRemote.Core.Config;
 
 namespace NetoRemote.Core.Security;
@@ -5,23 +7,67 @@ namespace NetoRemote.Core.Security;
 public sealed record OriginHostCheckResult(bool Allowed, string? Reason);
 
 /// <summary>
-/// Valida Host, Origin e (opcionalmente) Tailscale-User-Login em todas as conexões
-/// HTTP e WebSocket, impedindo ataques DNS rebinding, CSRF/CSWSH e acesso ao painel pela porta do celular.
+/// Valida IP remoto (apenas rede local / loopback), Host e Origin em todas as conexões
+/// HTTP e WebSocket, impedindo acesso público, DNS rebinding, CSRF/CSWSH e acesso ao painel pela porta do celular.
 /// </summary>
 public static class OriginHostValidator
 {
+    public static bool IsPrivateOrLoopbackIp(IPAddress? address)
+    {
+        if (address is null)
+            return false;
+
+        var normalized = address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+
+        if (IPAddress.IsLoopback(normalized))
+            return true;
+
+        if (normalized.AddressFamily == AddressFamily.InterNetwork)
+        {
+            var b = normalized.GetAddressBytes();
+            // 10.0.0.0/8
+            if (b[0] == 10)
+                return true;
+            // 172.16.0.0/12
+            if (b[0] == 172 && b[1] >= 16 && b[1] <= 31)
+                return true;
+            // 192.168.0.0/16
+            if (b[0] == 192 && b[1] == 168)
+                return true;
+
+            return false;
+        }
+
+        if (normalized.AddressFamily == AddressFamily.InterNetworkV6)
+        {
+            if (normalized.IsIPv6LinkLocal)
+                return true;
+
+            // Unique Local Address (fc00::/7)
+            var b = normalized.GetAddressBytes();
+            if ((b[0] & 0xFE) == 0xFC)
+                return true;
+        }
+
+        return false;
+    }
+
     public static OriginHostCheckResult ValidatePhoneRequest(
         string? hostHeader,
         string? originHeader,
-        string? tailscaleUserLogin,
+        IPAddress? remoteIp,
+        IEnumerable<string>? localAllowedHosts,
         bool isWebSocketOrMutating,
         AppConfig config)
     {
+        if (remoteIp is not null && !IsPrivateOrLoopbackIp(remoteIp))
+            return new OriginHostCheckResult(false, $"IP fora da rede local não autorizado: {remoteIp}");
+
         if (string.IsNullOrWhiteSpace(hostHeader))
             return new OriginHostCheckResult(false, "Cabeçalho Host ausente");
 
         var hostOnly = StripPort(hostHeader.Trim());
-        var allowedHosts = BuildAllowedPhoneHosts(config);
+        var allowedHosts = BuildAllowedPhoneHosts(config, localAllowedHosts);
         if (!allowedHosts.Contains(hostOnly))
             return new OriginHostCheckResult(false, $"Host não autorizado: {hostOnly}");
 
@@ -30,39 +76,26 @@ public static class OriginHostValidator
             if (!Uri.TryCreate(originHeader.Trim(), UriKind.Absolute, out var originUri))
                 return new OriginHostCheckResult(false, "Origin malformado");
 
+            if (!string.Equals(originUri.Scheme, "http", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(originUri.Scheme, "https", StringComparison.OrdinalIgnoreCase))
+            {
+                return new OriginHostCheckResult(false, $"Esquema de Origin não autorizado: {originUri.Scheme}");
+            }
+
             var originHost = originUri.Host.ToLowerInvariant();
             if (!allowedHosts.Contains(originHost))
                 return new OriginHostCheckResult(false, $"Origin não autorizado: {originHost}");
 
-            // Exige correspondência direta entre Origin e Host (impede página local em outra porta acessar a porta do celular)
+            // Exige correspondência direta entre Origin e Host (impede página em outro domínio ou porta acessar o celular)
             if (!string.Equals(originHost, hostOnly, StringComparison.OrdinalIgnoreCase))
                 return new OriginHostCheckResult(false, $"Origin ({originHost}) não corresponde ao Host ({hostOnly})");
 
-            if (IsLoopbackHost(originHost) && originUri.Port != config.PhonePort)
-                return new OriginHostCheckResult(false, $"Porta do Origin loopback não autorizada: {originUri.Port}");
-
-            // Para hosts Tailscale (*.ts.net), exigir HTTPS
-            if (originHost.EndsWith(".ts.net", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(originUri.Scheme, "https", StringComparison.OrdinalIgnoreCase))
-            {
-                return new OriginHostCheckResult(false, "Origin Tailscale deve usar HTTPS");
-            }
+            if (originUri.Port != config.PhonePort)
+                return new OriginHostCheckResult(false, $"Porta do Origin não autorizada: {originUri.Port}");
         }
         else if (isWebSocketOrMutating)
         {
             return new OriginHostCheckResult(false, "Cabeçalho Origin obrigatório para WebSocket e ações");
-        }
-
-        // Camada extra opcional (Melhoria 4): se o usuário configurar seu login Tailscale,
-        // qualquer pedido vindo via Tailscale (com cabeçalho presente ou host .ts.net) deve bater.
-        if (!string.IsNullOrWhiteSpace(config.AllowedTailscaleUserLogin))
-        {
-            var isTailscaleHost = hostOnly.EndsWith(".ts.net", StringComparison.OrdinalIgnoreCase);
-            if (isTailscaleHost || !string.IsNullOrWhiteSpace(tailscaleUserLogin))
-            {
-                if (!string.Equals(tailscaleUserLogin?.Trim(), config.AllowedTailscaleUserLogin.Trim(), StringComparison.OrdinalIgnoreCase))
-                    return new OriginHostCheckResult(false, "Conta Tailscale não autorizada");
-            }
         }
 
         return new OriginHostCheckResult(true, null);
@@ -118,7 +151,7 @@ public static class OriginHostValidator
         return new OriginHostCheckResult(true, null);
     }
 
-    private static HashSet<string> BuildAllowedPhoneHosts(AppConfig config)
+    private static HashSet<string> BuildAllowedPhoneHosts(AppConfig config, IEnumerable<string>? localAllowedHosts)
     {
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -128,9 +161,18 @@ public static class OriginHostValidator
             "::1"
         };
 
-        if (!string.IsNullOrWhiteSpace(config.TailscaleHost))
+        if (localAllowedHosts is not null)
         {
-            set.Add(StripPort(config.TailscaleHost.Trim()));
+            foreach (var host in localAllowedHosts)
+            {
+                if (!string.IsNullOrWhiteSpace(host))
+                    set.Add(StripPort(host.Trim()));
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(config.LocalHostOverride))
+        {
+            set.Add(StripPort(config.LocalHostOverride.Trim()));
         }
 
         return set;

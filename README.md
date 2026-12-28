@@ -36,7 +36,7 @@ Você escolhe como prefere usar:
 | Parte | O que faz | Precisa instalar no Windows? |
 | :--- | :--- | :--- |
 | **Parte 1 — Extensão do navegador** | Pula anúncios, aberturas, resumos, créditos (próximo episódio) e confirma *"Ainda está assistindo?"* sozinha. | **Não** — basta carregar a extensão no Chrome, Brave ou Edge. |
-| **Parte 2 — Mouse e Controle Remoto (Opcional)** | Controla mouse, touchpad, Air Mouse, teclado, volume, mídia, VLC, desligamento seguro e comandos de voz na Alexa pelo celular. | **Sim** — aplicativo leve para Windows 10/11 + conexão privada via Tailscale HTTPS. |
+| **Parte 2 — Mouse e Controle Remoto (Opcional)** | Controla mouse, touchpad, teclado, volume, mídia, VLC, desligamento seguro e comandos de voz na Alexa pelo celular. | **Sim** — aplicativo leve para Windows 10/11 conectado direto pelo Wi-Fi da sua casa. |
 
 > Se você só quer pular anúncios e aberturas no navegador, siga apenas a **Parte 1** e ignore o resto.
 
@@ -48,13 +48,13 @@ Você escolhe como prefere usar:
 - **Contagem de 5 segundos com botão Cancelar (`Esc`):** antes de pular abertura ou avançar nos créditos, o NetoRemote dá 5 segundos para você cancelar se quiser assistir.
 - **Português e Inglês integrados:** troque entre **PT / EN** a qualquer hora direto na extensão, no app do celular (aba **Mais `+`**) e no painel local do PC.
 - **Compatível com os principais streamings:** YouTube, Netflix, Prime Video, Disney+, Max (HBO Max), Crunchyroll e outros sites com player de vídeo compatível (em português e inglês).
-- **Touchpad, rolagem lateral e Air Mouse (Parte 2):** mova o cursor com o dedo, role páginas com suavidade na faixa lateral direita ou incline o celular para guiar o ponteiro.
+- **Touchpad e rolagem lateral (Parte 2):** mova o cursor com o dedo e role páginas com suavidade na faixa lateral direita direto pelo Wi-Fi da sua casa.
 - **Teclado ao vivo e modo Rascunho (Parte 2):** digite direto no PC ou monte textos maiores antes de enviar, com setas, `Enter`, `Esc`, `F1–F12` e atalhos rápidos (`Alt+Tab`, `Ctrl+C/V`, `Win+D`, `Alt+F4`).
 - **Roteamento inteligente de mídia e VLC (Parte 2):** prioriza o player em foco — se o VLC estiver na frente, os comandos de mídia e ±10s vão direto para ele em vez de abas em segundo plano.
 - **Atalhos, Macros, Apresentações e Área de Transferência (Parte 2):** abra sites ou programas cadastrados, dispare sequências em 1 toque, controle slides e envie ou busque textos do PC.
 - **Energia segura no PC (Parte 2):** bloqueie, suspenda, reinicie ou desligue do sofá — sempre com contagem de 30 segundos e botão **Cancelar** no PC, no celular ou por voz.
 - **Controle por voz na Alexa opcional (Parte 2):** desligado por padrão; usa **Sinric Pro** para comandos como volume, mudo, pausar, pular abertura, próximo episódio ou cancelar desligamento.
-- **100% local e privado:** sem servidores externos, sem telemetria, sem abrir portas no roteador e **nunca** expõe seu PC na internet pública (nunca usa Tailscale Funnel).
+- **100% local e privado:** funciona direto na rede Wi-Fi da sua casa, sem servidores externos, sem telemetria, sem criar conta em outro serviço e sem expor seu PC na internet pública.
 
 ---
 
@@ -70,14 +70,14 @@ Baixe a versão mais recente na aba **[Releases](../../releases/latest)**:
 
 | Pacote | Arquivo | Indicado para |
 | :--- | :--- | :--- |
-| **Parte 1 — Só a Extensão (.zip)** | `NetoRemote-Extensao-v1.0.0.zip` | Quem quer apenas pular anúncios, aberturas e créditos no Chrome, Brave ou Edge |
+| **Parte 1 — Só a Extensão (.zip)** | `NetoRemote-Extensao-v1.1.0.zip` | Quem quer apenas pular anúncios, aberturas e créditos no Chrome, Brave ou Edge |
 | **Parte 2 — Projeto Completo / Windows (.zip)** | Código / ZIP do Release | Quem quer também mouse touchpad, teclado, VLC e Alexa no Windows 10/11 |
 
 ### Conferindo a integridade do arquivo (SHA-256)
 Todo Release acompanha o arquivo `SHA256SUMS.txt`. Para conferir no PowerShell:
 
 ```powershell
-Get-FileHash .\NetoRemote-Extensao-v1.0.0.zip -Algorithm SHA256
+Get-FileHash .\NetoRemote-Extensao-v1.1.0.zip -Algorithm SHA256
 ```
 
 Compare o código exibido com o `SHA256SUMS.txt` da página **[Releases](../../releases/latest)**.
@@ -98,7 +98,7 @@ Compare o código exibido com o `SHA256SUMS.txt` da página **[Releases](../../r
 - Outros sites com player de vídeo compatível (detecção automática de botões comuns em português e inglês).
 
 ### Como instalar só a extensão (Chrome, Brave ou Edge)
-1. Baixe o arquivo **`NetoRemote-Extensao-v1.0.0.zip`** na aba **[Releases](../../releases/latest)** e extraia em uma pasta fixa (por exemplo, dentro de *Documentos*). **Não apague nem mova** essa pasta depois de carregar no navegador.
+1. Baixe o arquivo **`NetoRemote-Extensao-v1.1.0.zip`** na aba **[Releases](../../releases/latest)** e extraia em uma pasta fixa (por exemplo, dentro de *Documentos*). **Não apague nem mova** essa pasta depois de carregar no navegador.
 2. Abra a página de extensões do seu navegador:
    - **Chrome:** `chrome://extensions`
    - **Brave:** `brave://extensions`
@@ -118,40 +118,31 @@ Compare o código exibido com o `SHA256SUMS.txt` da página **[Releases](../../r
 ### 1. Instalar o programa no Windows
 1. Baixe o projeto completo (**Code → Download ZIP** ou pela aba Releases) e extraia no seu computador.
 2. Dentro da pasta extraída, dê um duplo clique em `installer\instalar.bat`.
-3. O instalador verifica o que precisa (como o .NET 10 e o Tailscale), prepara o programa e coloca o ícone do **NetoRemote** perto do relógio.
+3. O instalador verifica o que precisa (como o .NET 10), prepara o programa, libera a conexão apenas para a rede privada no Firewall do Windows e coloca o ícone do **NetoRemote** perto do relógio.
 4. Para atualizar no futuro sem perder suas configurações, basta rodar o `instalar.bat` de novo.
 
-### 2. Configurar o acesso privado pelo celular (Tailscale — uma única vez)
-O NetoRemote usa o **Tailscale** para criar uma conexão privada e criptografada entre o seu PC e o seu celular, sem abrir portas no roteador.
-1. Entre no **Tailscale** no PC e no celular com a **mesma conta**.
-2. No painel do Tailscale (`login.tailscale.com`):
-   - Ative **MagicDNS** e **HTTPS Certificates**.
-   - Em **Machines → seu PC → menu (...)**, ative **Disable key expiry** para o acesso não expirar sozinho.
-   - *Dica de privacidade:* use um nome neutro para o PC (ex.: `pc-sala`), pois o nome do aparelho aparece em registros públicos de certificados HTTPS.
-3. No app do Tailscale no celular, ative **VPN On Demand** (se disponível).
-4. Se você ainda não estava conectado no Tailscale quando instalou o NetoRemote, rode `installer\instalar.bat` mais uma vez para finalizar a configuração HTTPS.
-
-> O NetoRemote **nunca** expõe seu PC para a internet pública (funciona apenas na sua rede privada do Tailscale).
-
-### 3. Conectar o celular (atalho na Tela de Início)
+### 2. Conectar o celular pelo Wi-Fi (atalho na Tela de Início)
+Não precisa instalar nenhum aplicativo extra nem criar conta — basta o computador e o celular estarem na **mesma rede Wi-Fi** (o PC pode estar no cabo do mesmo roteador).
 1. Clique com o botão direito no ícone do **NetoRemote** perto do relógio → **Parear celular**.
 2. Aponte a câmera do celular para o **QR Code** e abra no navegador (**Safari** no iPhone ou **Chrome** no Android).
 3. Toque em **Compartilhar → Adicionar à Tela de Início** para usar em tela cheia como aplicativo.
 4. Abra o ícone **NetoRemote** na Tela de Início e digite o **código de 6 dígitos** mostrado no PC. Pronto!
 
-### 4. Conectar a extensão ao controle remoto (opcional)
+> **Dica:** se o celular não conseguir abrir o endereço, confira nas configurações de Rede do Windows se a sua rede de casa está marcada como **Rede Privada** (não *Pública*).
+
+### 3. Conectar a extensão ao controle remoto (opcional)
 1. Se instalou o programa do Windows, você também pode carregar a pasta de extensão instalada em `%LOCALAPPDATA%\Programs\NetoRemote\extension` (ou continuar usando a pasta da extensão que já carregou).
 2. Na janelinha da extensão, na seção **Controle Remoto (Opcional)**, ligue a chavinha **"Ativar mouse e controle remoto"**.
 3. Gere um **código de 6 dígitos** no painel local do NetoRemote, digite na extensão e clique em **"Parear Extensão"**.
 
-### 5. Controlar o VLC Media Player (opcional)
+### 4. Controlar o VLC Media Player (opcional)
 1. No VLC, abra **Ferramentas → Preferências** → marque **Todos** (canto inferior esquerdo).
 2. Em **Interface → Interfaces principais**, marque **Web**.
 3. Em **Interface → Interfaces principais → Lua**, defina uma senha em *Lua HTTP* e salve.
 4. **Feche e abra o VLC novamente.**
 5. No painel local do NetoRemote, informe a mesma senha e clique em **Testar Conexão VLC**.
 
-### 6. Comandos de voz na Alexa (opcional, via Sinric Pro)
+### 5. Comandos de voz na Alexa (opcional, via Sinric Pro)
 1. No portal [Sinric Pro](https://portal.sinric.pro), crie **1 dispositivo do tipo TV** (ex.: *Computador*).
 2. Copie **App Key**, **App Secret** e **Device ID** e cole na seção da Alexa no painel local do NetoRemote.
 3. No aplicativo da Alexa, crie rotinas personalizadas como *"próximo episódio"*, *"pular abertura"*, *"pausar série"* ou *"cancelar desligamento"*.
@@ -163,7 +154,7 @@ O NetoRemote usa o **Tailscale** para criar uma conexão privada e criptografada
 - **Tudo roda localmente** no seu computador e no seu navegador — nenhum dado pessoal é enviado para servidores externos.
 - Senhas e tokens salvos pelo aplicativo no Windows ficam protegidos pela criptografia do próprio Windows (**DPAPI**) e nunca vão para o código.
 - Cada celular ou extensão pareada recebe um acesso individual que pode ser revogado em 1 clique no painel local.
-- **Limitações padrão do Windows e celulares:** o controle remoto não funciona com o PC desligado, suspenso ou na tela de login; o Windows bloqueia comandos remotos na tela de bloqueio, nas confirmações de administrador (UAC) e em `Ctrl+Alt+Del`. Janelas abertas como Administrador bloqueiam comandos por padrão (o celular avisa na tela, e há uma opção desligada por padrão no painel local).
+- **Limitações padrão do Windows e celulares:** o controle remoto não funciona com o PC desligado, suspenso ou na tela de login; o Windows bloqueia comandos remotos na tela de bloqueio, nas confirmações de administrador (UAC) e em `Ctrl+Alt+Del`. Janelas abertas como Administrador bloqueiam comandos por padrão (o celular avisa na tela, e há uma opção desligada por padrão no painel local). Na conexão direta via Wi-Fi local (HTTP), os navegadores móveis bloqueiam o sensor de movimento (Air Mouse), mantendo o touchpad e todos os outros controles funcionando normalmente.
 
 ---
 
@@ -193,7 +184,7 @@ Sim, funciona no iPhone (Safari) e no Android (Chrome) em tela cheia pela Tela d
 <details>
 <summary><b>O NetoRemote expõe meu computador para a internet?</b></summary>
 
-Não. A Parte 2 usa o **Tailscale Serve** (HTTPS privado apenas dentro da sua rede pessoal do Tailscale), sem abrir portas no roteador e sem nunca usar Tailscale Funnel. Só aparelhos na sua conta privada e pareados por código único conseguem conectar.
+Não. A Parte 2 aceita conexões **somente dentro da rede Wi-Fi local da sua casa** (bloqueando automaticamente IPs públicos), sem abrir portas no roteador e sem depender de serviços externos. Só aparelhos na mesma rede pareados com o código único de 6 dígitos conseguem conectar.
 
 </details>
 
@@ -208,7 +199,7 @@ Primeiro, recarregue a extensão na página de extensões do navegador e atualiz
 <summary><b>Como desinstalar completamente?</b></summary>
 
 - **Parte 1 (Extensão):** remova na página de extensões do navegador e apague a pasta extraída.
-- **Parte 2 (Windows):** execute `installer\desinstalar.ps1` com o PowerShell. Ele remove apenas o NetoRemote e sua configuração no Tailscale.
+- **Parte 2 (Windows):** execute `installer\desinstalar.ps1` com o PowerShell. Ele remove apenas o NetoRemote e sua regra de firewall.
 
 </details>
 
@@ -232,4 +223,4 @@ Conheça também meu outro projeto gratuito para Windows: **[NetoRGB](https://ne
 - **Licença:** distribuído sob a licença **MIT**. Veja [`LICENSE`](LICENSE) para mais detalhes.
 - **Segurança:** para relatar um problema de segurança em privado, veja [`SECURITY.md`](SECURITY.md).
 - **Aviso:** fornecido **"no estado em que se encontra", sem garantia de qualquer tipo e por sua conta e risco**.
-- **Não afiliação:** o NetoRemote é um projeto independente e **não é afiliado, patrocinado nem endossado por** YouTube, Google, Netflix, Amazon/Prime Video/Alexa, Disney+, Max, Crunchyroll, Tailscale, VideoLAN (VLC) ou Sinric Pro.
+- **Não afiliação:** o NetoRemote é um projeto independente e **não é afiliado, patrocinado nem endossado por** YouTube, Google, Netflix, Amazon/Prime Video/Alexa, Disney+, Max, Crunchyroll, VideoLAN (VLC) ou Sinric Pro.

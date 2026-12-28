@@ -16,13 +16,11 @@ public sealed class ConnectionHeaderLogTests
                 "HTTP",
                 47800,
                 $"/p{i}",
-                "127.0.0.1",
-                "pc.tailnet.ts.net",
-                "https://pc.tailnet.ts.net",
-                "user@example.com",
-                "User",
-                "100.64.0.2",
-                "https",
+                "192.168.1.42",
+                "192.168.1.10:47800",
+                "http://192.168.1.10:47800",
+                null,
+                "http",
                 "Safari"));
         }
 

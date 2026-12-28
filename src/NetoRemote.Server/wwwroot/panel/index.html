@@ -19,7 +19,7 @@
           <button id="panelLangPt" type="button" class="primary" style="padding:6px 10px;font-size:12px;">PT</button>
           <button id="panelLangEn" type="button" style="padding:6px 10px;font-size:12px;">EN</button>
         </div>
-        <span id="tailscaleBadge" class="badge badge-warn">Tailscale: verificando...</span>
+        <span id="lanBadge" class="badge badge-warn">Wi-Fi: verificando...</span>
         <span id="sinricBadge" class="badge badge-warn">Sinric: desconectado</span>
         <span id="extBadge" class="badge badge-warn">Extensão: offline</span>
       </div>
@@ -30,7 +30,7 @@
       <h2 data-i18n="sec1Title">1. Parear Celular</h2>
       <div class="grid-2">
         <div>
-          <p class="muted" data-i18n-html="sec1Help">1) Aponte a câmera do celular para o QR Code e abra no navegador.<br>
+          <p class="muted" data-i18n-html="sec1Help">1) Conecte o celular no <strong>mesmo Wi-Fi</strong> do PC, aponte a câmera para o QR Code e abra no navegador.<br>
             2) Toque em <strong>Compartilhar → Adicionar à Tela de Início</strong>.<br>
             3) Abra o ícone <strong>NetoRemote</strong> na Tela de Início e digite o código abaixo.</p>
           <div id="phoneCodeBox" class="code-display">------</div>
@@ -41,7 +41,11 @@
         </div>
         <div>
           <div id="qrContainer" class="qr-box"></div>
-          <p class="muted" id="tailscaleUrlText" style="margin-top:8px;word-break:break-all;"></p>
+          <p class="muted" id="lanUrlText" style="margin-top:8px;word-break:break-all;"></p>
+          <div id="lanIpPickerWrap" style="display:none;margin-top:8px;">
+            <label for="lanIpSelect" data-i18n="lblLanIpSelect" style="margin-top:0;">Trocar endereço de rede do QR Code</label>
+            <select id="lanIpSelect"></select>
+          </div>
         </div>
       </div>
 
@@ -50,7 +54,6 @@
         <thead>
           <tr>
             <th data-i18n="thName">Nome</th>
-            <th data-i18n="thTailscaleAccount">Conta Tailscale</th>
             <th data-i18n="thPairedAt">Pareado em</th>
             <th data-i18n="thAction">Ação</th>
           </tr>
@@ -198,13 +201,12 @@
 
     <!-- 7. SEGURANÇA E REDE -->
     <section class="card" id="sec-security">
-      <h2 data-i18n="sec7Title">7. Segurança, Tailscale e Modo Administrador</h2>
+      <h2 data-i18n="sec7Title">7. Segurança, Rede Wi-Fi e Modo Administrador</h2>
       <div class="grid-2">
         <div>
-          <label for="tailscaleHostInput" data-i18n="lblTailscaleHost">Endereço Tailscale do PC (detectado automaticamente)</label>
-          <input id="tailscaleHostInput" type="text" placeholder="Ex.: meu-pc.tail1234.ts.net">
-          <label for="allowedTailscaleUser" data-i18n="lblAllowedUser">Restringir à minha conta Tailscale (camada extra opcional)</label>
-          <input id="allowedTailscaleUser" type="text" placeholder="Ex.: usuario@example.com">
+          <label for="localHostOverrideInput" data-i18n="lblLocalHostOverride">IP local manual (opcional — deixe vazio para detectar automaticamente)</label>
+          <input id="localHostOverrideInput" type="text" placeholder="Ex.: 192.168.1.50" data-i18n-placeholder="localHostOverridePlaceholder">
+          <p class="muted" style="margin-top:8px;" data-i18n="lanSecurityNote">O NetoRemote aceita conexões apenas de aparelhos na mesma rede Wi-Fi/local. Se o celular não abrir o endereço, verifique se a rede do Windows está marcada como Rede Privada.</p>
           <div class="row" style="margin-top:12px;">
             <button id="btnSaveSecurity" class="primary" type="button" data-i18n="btnSaveSecurity">Salvar Rede e Segurança</button>
           </div>

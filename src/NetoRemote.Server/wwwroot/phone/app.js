@@ -96,14 +96,14 @@
       statusConnected: 'Conectado',
       statusDisconnected: 'Desconectado',
       statusFailed: 'Falha',
-      offlineNoInternet: 'Sem internet no celular. Verifique o Wi-Fi/4G e ligue o Tailscale.',
-      offlineCheckTailscale: 'Ligue o Tailscale no celular ou verifique se o PC está ligado.',
-      offlineNoResponse: 'Sem resposta do PC. Ligue o Tailscale no celular ou verifique se o PC está ligado.',
+      offlineNoInternet: 'Sem rede no celular. Conecte no mesmo Wi-Fi do PC.',
+      offlineCheckWifi: 'Verifique se o celular e o PC estão no mesmo Wi-Fi e se o NetoRemote está aberto no PC.',
+      offlineNoResponse: 'Sem resposta do PC. Verifique se ambos estão no mesmo Wi-Fi e se o PC está ligado.',
       shutdownIn: '{action} o PC em {s}s...',
       shutdownDefaultAction: 'Desligando',
       errCode6Digits: 'Digite os 6 números do código exibido no PC.',
       errInvalidCode: 'Código inválido ou expirado.',
-      errCannotReachPc: 'Não consegui falar com o PC. Ligue o Tailscale no celular e confira se o PC está ligado.',
+      errCannotReachPc: 'Não consegui falar com o PC. Confira se o celular está no mesmo Wi-Fi e se o PC está ligado.',
       errAccessRevoked: 'Acesso revogado. Pareie novamente.',
       errDeviceDisconnected: 'Este aparelho foi desconectado. Pareie novamente.',
       toastPaired: 'Aparelho pareado com sucesso!',
@@ -115,6 +115,8 @@
       toastAirDenied: 'Permissão de movimento negada no celular.',
       toastAirShown: 'Ícone de movimento ativado no touchpad',
       toastAirHidden: 'Ícone de movimento ocultado do touchpad',
+      airMouseUnavailable: 'INDISPONÍVEL NO WI-FI HTTP',
+      toastAirUnavailable: 'Movimento do celular é bloqueado pelo navegador no Wi-Fi comum. Use o touchpad normalmente.',
       toastTextSent: 'Texto enviado',
       confirmUnpair: 'Remover pareamento deste aparelho? Você precisará digitar um novo código depois.',
       confirmAltF4: 'Fechar a janela ativa no PC (Alt+F4)?',
@@ -209,14 +211,14 @@
       statusConnected: 'Connected',
       statusDisconnected: 'Disconnected',
       statusFailed: 'Error',
-      offlineNoInternet: 'No internet on phone. Check Wi-Fi/cellular and enable Tailscale.',
-      offlineCheckTailscale: 'Turn on Tailscale on your phone or check if the PC is awake.',
-      offlineNoResponse: 'No response from PC. Turn on Tailscale on your phone or check if the PC is awake.',
+      offlineNoInternet: 'No network on phone. Connect to the same Wi-Fi as your PC.',
+      offlineCheckWifi: 'Make sure your phone and PC are on the same Wi-Fi and NetoRemote is running on the PC.',
+      offlineNoResponse: 'No response from PC. Make sure both devices are on the same Wi-Fi and the PC is awake.',
       shutdownIn: '{action} PC in {s}s...',
       shutdownDefaultAction: 'Shutting down',
       errCode6Digits: 'Enter the 6-digit code shown on your PC.',
       errInvalidCode: 'Invalid or expired code.',
-      errCannotReachPc: 'Could not reach PC. Enable Tailscale on your phone and check if the PC is awake.',
+      errCannotReachPc: 'Could not reach PC. Make sure your phone is on the same Wi-Fi and the PC is awake.',
       errAccessRevoked: 'Access revoked. Please pair again.',
       errDeviceDisconnected: 'This device was disconnected. Please pair again.',
       toastPaired: 'Device paired successfully!',
@@ -228,6 +230,8 @@
       toastAirDenied: 'Motion permission denied on phone.',
       toastAirShown: 'Air mouse icon enabled on touchpad',
       toastAirHidden: 'Air mouse icon hidden from touchpad',
+      airMouseUnavailable: 'UNAVAILABLE ON HTTP WI-FI',
+      toastAirUnavailable: 'Phone motion sensors are blocked by mobile browsers over plain HTTP Wi-Fi. Use the touchpad normally.',
       toastTextSent: 'Text sent',
       confirmUnpair: 'Unpair this device? You will need a new code to reconnect.',
       confirmAltF4: 'Close the active window on your PC (Alt+F4)?',
@@ -542,7 +546,7 @@
       ws = new WebSocket(url);
     } catch {
       setStatusKey('err', 'statusOffline');
-      showOfflineBanner(t('offlineCheckTailscale'));
+      showOfflineBanner(t('offlineCheckWifi'));
       scheduleReconnect(2500);
       return;
     }
@@ -874,17 +878,27 @@
   const airBtn = $('btnAirMouseHold');
   const touchpadShell = $('touchpadShell');
   const airToggleBtn = $('btnAirMouseToggle');
+  const airMouseSupported = Boolean(window.isSecureContext && typeof DeviceMotionEvent !== 'undefined');
   const needsMotionPerm = () =>
     typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
 
   function setAirActive(active) {
-    const next = Boolean(active && airMouseVisible);
+    const next = Boolean(active && airMouseVisible && airMouseSupported);
     airMouseActive = next;
     airBtn.classList.toggle('active', next);
     touchpadShell?.classList.toggle('air-active', next);
   }
 
   function syncAirMouseUi() {
+    if (!airMouseSupported) {
+      if (airToggleBtn) {
+        airToggleBtn.textContent = t('airMouseLabel') + t('airMouseUnavailable');
+      }
+      airBtn.classList.add('hidden');
+      airMouseHolding = false;
+      setAirActive(false);
+      return;
+    }
     if (airToggleBtn) {
       airToggleBtn.textContent = t('airMouseLabel') + (airMouseVisible ? t('on') : t('off'));
     }
@@ -991,6 +1005,10 @@
   });
 
   airToggleBtn?.addEventListener('click', () => {
+    if (!airMouseSupported) {
+      showToast(t('toastAirUnavailable'));
+      return;
+    }
     airMouseVisible = !airMouseVisible;
     localStorage.setItem(STORAGE_AIRMOUSE_VISIBLE, airMouseVisible ? '1' : '0');
     syncAirMouseUi();

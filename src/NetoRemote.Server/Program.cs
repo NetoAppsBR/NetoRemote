@@ -36,14 +36,9 @@ internal static class Program
         Directory.CreateDirectory(LogsDir);
 
         var configStore = new ConfigStore(Path.Combine(DataDir, "config.json"));
-        var tsStatus = TailscaleHelper.QueryStatus();
-        if (!string.IsNullOrWhiteSpace(tsStatus.DnsName) && string.IsNullOrWhiteSpace(configStore.Current.TailscaleHost))
-        {
-            configStore.Update(c => c.TailscaleHost = tsStatus.DnsName);
-        }
 
-        var phonePort = PortResolver.FindAvailablePort(configStore.Current.PhonePort);
-        var localPort = PortResolver.FindAvailablePort(configStore.Current.LocalPort, avoidPort: phonePort);
+        var phonePort = PortResolver.FindAvailablePort(configStore.Current.PhonePort, bindAllInterfaces: true);
+        var localPort = PortResolver.FindAvailablePort(configStore.Current.LocalPort, avoidPort: phonePort, bindAllInterfaces: false);
         if (phonePort != configStore.Current.PhonePort || localPort != configStore.Current.LocalPort)
         {
             configStore.Update(c =>
@@ -60,7 +55,9 @@ internal static class Program
 
         builder.WebHost.ConfigureKestrel(options =>
         {
-            options.Listen(IPAddress.Loopback, phonePort);
+            // Porta do celular: aceita conexões da rede local Wi-Fi/LAN (filtrada para IPs privados no middleware)
+            options.Listen(IPAddress.Any, phonePort);
+            // Porta do painel e extensão: SEMPRE apenas 127.0.0.1 (nunca exposta na rede)
             options.Listen(IPAddress.Loopback, localPort);
         });
 
@@ -129,8 +126,6 @@ internal static class Program
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 ctx.Request.Headers.Host.ToString(),
                 ctx.Request.Headers.Origin.ToString(),
-                ctx.Request.Headers["Tailscale-User-Login"].ToString(),
-                ctx.Request.Headers["Tailscale-User-Name"].ToString(),
                 ctx.Request.Headers["X-Forwarded-For"].ToString(),
                 ctx.Request.Headers["X-Forwarded-Proto"].ToString(),
                 ctx.Request.Headers.UserAgent.ToString()));
@@ -146,15 +141,18 @@ internal static class Program
                 return;
             }
 
-            // Validação de Origin e Host em todas as conexões
+            // Validação de IP privado, Origin e Host em todas as conexões
             if (isPhonePort)
             {
                 var isMutating = ctx.WebSockets.IsWebSocketRequest ||
                                  !HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method);
+                var netInfo = LocalNetworkHelper.QueryLocalNetwork();
+                var allowedHosts = LocalNetworkHelper.BuildAllowedHosts(netInfo);
                 var check = OriginHostValidator.ValidatePhoneRequest(
                     ctx.Request.Headers.Host.ToString(),
                     ctx.Request.Headers.Origin.ToString(),
-                    ctx.Request.Headers["Tailscale-User-Login"].ToString(),
+                    ctx.Connection.RemoteIpAddress,
+                    allowedHosts,
                     isMutating,
                     configStore.Current);
                 if (!check.Allowed)
@@ -429,10 +427,9 @@ internal static class Program
             using (doc)
             {
                 var code = doc.RootElement.TryGetProperty("code", out var c) ? c.GetString() ?? "" : "";
-                var name = doc.RootElement.TryGetProperty("deviceName", out var n) ? n.GetString() ?? "iPhone" : "iPhone";
-                var tsUser = ctx.Request.Headers["Tailscale-User-Login"].ToString();
+                var name = doc.RootElement.TryGetProperty("deviceName", out var n) ? n.GetString() ?? "Meu Celular" : "Meu Celular";
 
-                var result = tokenService.RedeemPhoneCode(code, name, tsUser, configStore.Current);
+                var result = tokenService.RedeemPhoneCode(code, name, configStore.Current);
                 if (!result.Success)
                     return Results.BadRequest(new { error = result.Error });
 
@@ -501,17 +498,21 @@ internal static class Program
         {
             if (!IsAdminAuthorized(ctx)) return Results.Unauthorized();
             var cfg = configStore.Current;
-            var ts = TailscaleHelper.QueryStatus();
-            var host = !string.IsNullOrWhiteSpace(cfg.TailscaleHost) ? cfg.TailscaleHost : ts.DnsName;
+            var net = LocalNetworkHelper.QueryLocalNetwork();
+            var activeHost = !string.IsNullOrWhiteSpace(cfg.LocalHostOverride)
+                ? cfg.LocalHostOverride.Trim()
+                : net.PrimaryIp;
 
             return Results.Ok(new
             {
                 phonePort = runtime.PhonePort,
                 localPort = runtime.LocalPort,
                 paused = runtime.IsPaused,
-                tailscaleConnected = ts.Connected,
-                tailscaleHost = host,
-                allowedTailscaleUserLogin = cfg.AllowedTailscaleUserLogin,
+                lanConnected = !string.IsNullOrWhiteSpace(activeHost),
+                localHost = activeHost,
+                localHostOverride = cfg.LocalHostOverride,
+                availableLocalIps = net.AvailableIps,
+                machineHostName = net.MachineHostName,
                 sinricConnected = sinric.IsConnected,
                 sinricStatus = sinric.StatusMessage,
                 sinricDeviceId = cfg.SinricDeviceId,
@@ -522,7 +523,7 @@ internal static class Program
                 adminControlEnabled = cfg.AdminControlEnabled,
                 activePhoneCode = tokenService.GetActivePairingCode(false)?.Code,
                 activeExtCode = tokenService.GetActivePairingCode(true)?.Code,
-                devices = cfg.PairedDevices.Select(d => new { d.Id, d.Name, d.TailscaleUser, d.PairedAtUtc }),
+                devices = cfg.PairedDevices.Select(d => new { d.Id, d.Name, d.PairedAtUtc }),
                 extensions = cfg.PairedExtensions.Select(e => new { e.Id, e.BrowserName, e.PairedAtUtc }),
                 apps = cfg.Apps,
                 macros = cfg.Macros
@@ -689,13 +690,11 @@ internal static class Program
         {
             if (!IsAdminAuthorized(ctx)) return Results.Unauthorized();
             using var doc = await JsonDocument.ParseAsync(ctx.Request.Body);
-            var tsHost = doc.RootElement.TryGetProperty("tailscaleHost", out var h) ? h.GetString() : null;
-            var allowedUser = doc.RootElement.TryGetProperty("allowedTailscaleUserLogin", out var u) ? u.GetString() : null;
+            var localHostOverride = doc.RootElement.TryGetProperty("localHostOverride", out var h) ? h.GetString() : null;
 
             configStore.Update(c =>
             {
-                c.TailscaleHost = string.IsNullOrWhiteSpace(tsHost) ? null : tsHost.Trim();
-                c.AllowedTailscaleUserLogin = string.IsNullOrWhiteSpace(allowedUser) ? null : allowedUser.Trim();
+                c.LocalHostOverride = string.IsNullOrWhiteSpace(localHostOverride) ? null : localHostOverride.Trim();
             });
 
             return Results.Ok(new { ok = true });

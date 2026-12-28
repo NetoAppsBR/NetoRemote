@@ -111,7 +111,7 @@ public sealed class TokenService
         }
     }
 
-    public PairingExchangeResult RedeemPhoneCode(string submittedCode, string deviceName, string? tailscaleUser, AppConfig config)
+    public PairingExchangeResult RedeemPhoneCode(string submittedCode, string deviceName, AppConfig config)
     {
         var check = ConsumeCode(submittedCode, forExtension: false);
         if (!check.Valid)
@@ -121,11 +121,10 @@ public sealed class TokenService
         var record = new PairedDeviceRecord
         {
             Id = Guid.NewGuid().ToString("N"),
-            Name = string.IsNullOrWhiteSpace(deviceName) ? "iPhone" : deviceName.Trim()[..Math.Min(deviceName.Trim().Length, 40)],
+            Name = string.IsNullOrWhiteSpace(deviceName) ? "Meu Celular" : deviceName.Trim()[..Math.Min(deviceName.Trim().Length, 40)],
             TokenHashHex = HashTokenHex(plainToken),
             PairedAtUtc = _clock(),
-            LastSeenUtc = _clock(),
-            TailscaleUser = string.IsNullOrWhiteSpace(tailscaleUser) ? null : tailscaleUser.Trim()
+            LastSeenUtc = _clock()
         };
 
         lock (_lock)

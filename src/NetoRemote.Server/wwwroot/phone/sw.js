@@ -36,7 +36,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first para sempre pegar atualizações, caindo no cache se Tailscale/PC estiver offline
+  // Network-first para sempre pegar atualizações, caindo no cache se o PC/Wi-Fi estiver offline
   event.respondWith(
     fetch(req)
       .then((res) => {

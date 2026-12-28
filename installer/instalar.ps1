@@ -1,12 +1,12 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Instala ou atualiza o NetoRemote no Windows 11 sem perder configurações.
-  - Instala dependências (.NET 10 SDK e Tailscale) via winget se faltarem.
+  Instala ou atualiza o NetoRemote no Windows 10/11 sem perder configurações.
+  - Instala .NET 10 SDK via winget se faltar.
   - Compila self-contained (win-x64) e instala em %LOCALAPPDATA%\Programs\NetoRemote.
   - Copia a extensão do navegador para %LOCALAPPDATA%\Programs\NetoRemote\extension.
   - Ativa início automático no logon do usuário (HKCU Run, nunca Serviço do Windows).
-  - Configura tailscale serve (sem sobrescrever porta 443 se já ocupada por outro serviço; NUNCA usa Funnel).
+  - Libera apenas a porta do celular no Firewall do Windows para Redes Privadas (Wi-Fi da casa).
 #>
 
 Set-StrictMode -Version Latest
@@ -17,10 +17,17 @@ $InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\NetoRemote'
 $DataDir    = Join-Path $env:LOCALAPPDATA 'NetoRemote'
 $PhonePort  = 47800
 $LocalPort  = 47801
+$FwRuleName = 'NetoRemote (Wi-Fi Local)'
 
 function Refresh-Path {
     $env:Path = [System.Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' +
                 [System.Environment]::GetEnvironmentVariable('Path', 'User')
+}
+
+function Test-IsAdmin {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
 Write-Host '=== 1/6 Verificando dependencias ===' -ForegroundColor Cyan
@@ -34,12 +41,6 @@ if (Get-Command dotnet -ErrorAction SilentlyContinue) {
 if (-not $hasDotnet10) {
     Write-Host 'Instalando .NET 10 SDK via winget...'
     winget install --id Microsoft.DotNet.SDK.10 --exact --accept-package-agreements --accept-source-agreements --silent
-    Refresh-Path
-}
-
-if (-not (Get-Command tailscale -ErrorAction SilentlyContinue)) {
-    Write-Host 'Instalando Tailscale via winget...'
-    winget install --id Tailscale.Tailscale --exact --accept-package-agreements --accept-source-agreements
     Refresh-Path
 }
 
@@ -85,34 +86,38 @@ if (Test-Path $configPath) {
     } catch {}
 }
 
-Write-Host '=== 6/6 Configurando HTTPS via Tailscale Serve (nunca Funnel) ===' -ForegroundColor Cyan
-$serveHttpsPort = 443
-if (Get-Command tailscale -ErrorAction SilentlyContinue) {
-    $tsStatus = tailscale status --json 2>$null
-    if ($LASTEXITCODE -eq 0 -and $tsStatus -match '"BackendState"\s*:\s*"Running"') {
-        $serveStatus = (tailscale serve status 2>&1) -join "`n"
-        $port443InUseByOther = ($serveStatus -match 'https://[^:\s]+(\s|$)' -or $serveStatus -match ':443') -and ($serveStatus -notmatch "127\.0\.0\.1:$PhonePort" -and $serveStatus -notmatch "localhost:$PhonePort")
-        if ($port443InUseByOther) {
-            $serveHttpsPort = 8443
-            Write-Warning "A porta HTTPS 443 do Tailscale ja esta em uso por outro servico. Usando porta $serveHttpsPort para nao sobrescrever!"
-        }
+Write-Host '=== 6/6 Liberando Wi-Fi local no Firewall do Windows (somente Rede Privada) ===' -ForegroundColor Cyan
+$fwScript = @"
+netsh advfirewall firewall delete rule name="$FwRuleName" >`$null 2>&1
+netsh advfirewall firewall add rule name="$FwRuleName" dir=in action=allow protocol=TCP localport=$PhonePort program="$exePath" profile=private enable=yes | Out-Null
+"@
 
-        $serveArgs = @('serve', '--bg', "--https=$serveHttpsPort", "http://127.0.0.1:$PhonePort")
-        & tailscale @serveArgs 2>$null
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host 'Solicitando permissao de administrador apenas para configurar o tailscale serve...' -ForegroundColor Yellow
-            Start-Process -FilePath 'tailscale' -ArgumentList $serveArgs -Verb RunAs -Wait
-        }
-
-        Set-Content -Path (Join-Path $DataDir 'serve-port.txt') -Value $serveHttpsPort -Encoding Ascii
-        Write-Host "Tailscale Serve configurado na porta HTTPS $serveHttpsPort -> 127.0.0.1:$PhonePort" -ForegroundColor Green
+try {
+    if (Test-IsAdmin) {
+        Invoke-Expression $fwScript
     } else {
-        Write-Warning 'Tailscale esta instalado, mas voce ainda nao fez login. Depois de entrar no Tailscale, rode este instalador de novo para ativar o HTTPS automatico.'
+        Write-Host 'Solicitando permissao de administrador apenas para liberar a porta do Wi-Fi no Firewall do Windows...' -ForegroundColor Yellow
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($fwScript))
+        Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded) -Verb RunAs -Wait
     }
+    Write-Host "Firewall configurado: porta TCP $PhonePort liberada apenas para Rede Privada." -ForegroundColor Green
+} catch {
+    Write-Warning "Nao foi possivel configurar o Firewall automaticamente ($($_.Exception.Message)). Voce pode liberar o NetoRemote quando o Windows perguntar."
 }
 
+# Avisa se a rede com internet do Windows estiver como Publica
+try {
+    $publicInternet = @(Get-NetConnectionProfile -ErrorAction Stop | Where-Object { $_.NetworkCategory -eq 'Public' -and $_.IPv4Connectivity -eq 'Internet' })
+    if ($publicInternet.Count -gt 0) {
+        Write-Host ''
+        Write-Warning 'Atencao: a sua rede do Windows esta marcada como "Publica". Se o celular nao abrir o QR Code pelo Wi-Fi, abra Configuracoes -> Rede e internet -> mude o perfil da sua rede de casa para "Rede Privada".'
+    }
+} catch {}
+
+Write-Host ''
 Write-Host 'Iniciando NetoRemote na bandeja do Windows...' -ForegroundColor Green
 Start-Process -FilePath $exePath
 Write-Host ''
 Write-Host 'Tudo pronto! O icone do NetoRemote apareceu perto do relogio do Windows.' -ForegroundColor Green
-Write-Host "Pasta da extensao para carregar no Brave: $extDst" -ForegroundColor Yellow
+Write-Host 'Conecte o celular no mesmo Wi-Fi, clique com o botao direito no icone -> Parear celular e leia o QR Code.' -ForegroundColor Cyan
+Write-Host "Pasta da extensao para carregar no navegador: $extDst" -ForegroundColor Yellow
