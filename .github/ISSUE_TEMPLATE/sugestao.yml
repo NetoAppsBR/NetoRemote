@@ -1,0 +1,21 @@
+name: Sugestão
+description: Ideia de recurso, novo site de streaming ou melhoria para o NetoRemote.
+title: "[Sugestão] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Qual é a sua ideia?
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Por que ela ajudaria?
+      description: Que problema ela resolve ou o que ficaria mais fácil?
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Site de streaming, player ou aparelho relacionado (se houver)
+      placeholder: "ex.: Globoplay, Crunchyroll, VLC, Android..."

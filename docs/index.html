@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetoRemote — Pule anúncios e aberturas + Controle Remoto do PC (grátis)</title>
+  <meta name="description" content="NetoRemote: extensão grátis para pular anúncios, aberturas, créditos e avisos nos streamings automaticamente — com opção de transformar seu celular em mouse, teclado e controle remoto completo do PC com Windows.">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#090b10">
+  <link rel="canonical" href="https://netoappsbr.github.io/NetoRemote/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="NetoRemote">
+  <meta property="og:url" content="https://netoappsbr.github.io/NetoRemote/">
+  <meta property="og:title" content="NetoRemote — Pule anúncios e aberturas + Controle Remoto do PC">
+  <meta property="og:description" content="Extensão grátis que pula anúncios, aberturas e créditos sozinha — com controle remoto opcional pelo celular para Windows 10/11, VLC e Alexa. Em Português e Inglês.">
+  <meta property="og:image" content="https://netoappsbr.github.io/NetoRemote/preview-extensao.png">
+  <meta property="og:image:alt" content="Interface da extensão NetoRemote no navegador">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "NetoRemote",
+    "operatingSystem": "Windows 10, Windows 11 (64-bit), Chrome, Brave, Edge",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "1.0.0",
+    "inLanguage": ["pt-BR", "en"],
+    "description": "Extensão gratuita para pular anúncios, aberturas, créditos e avisos em streamings automaticamente, com aplicativo opcional para transformar seu celular em mouse, teclado e controle remoto completo do PC com Windows.",
+    "featureList": [
+      "Pulo automático de anúncios, aberturas, créditos e Ainda está assistindo?",
+      "Idioma Português (padrão) e Inglês",
+      "Touchpad, rolagem lateral e Air Mouse pelo celular",
+      "Teclado ao vivo e modo Rascunho",
+      "Roteamento inteligente de mídia e VLC",
+      "Desligamento seguro com contagem de 30 segundos",
+      "Controle por voz com Alexa via Sinric Pro (opcional)",
+      "Conexão privada local via Tailscale HTTPS"
+    ],
+    "releaseNotes": "https://github.com/NetoAppsBR/NetoRemote/releases/tag/v1.0.0",
+    "url": "https://netoappsbr.github.io/NetoRemote/",
+    "downloadUrl": "https://github.com/NetoAppsBR/NetoRemote/releases/latest",
+    "image": "https://netoappsbr.github.io/NetoRemote/preview-extensao.png",
+    "author": { "@type": "Person", "name": "Neto" },
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" }
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #090b10;
+      --bg-alt: #0b0e14;
+      --surface: #131720;
+      --surface-alt: #1b2130;
+      --border: #263047;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-2: #38bdf8;
+      --accent-dark: #1d4ed8;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top center, #111c36 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { font-family: Consolas, monospace; }
+    .container { max-width: 1020px; margin: 0 auto; padding: 0 20px; }
+
+    header {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 11, 16, 0.84);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--text);
+    }
+    .brand:hover { text-decoration: none; }
+    .brand span {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .nav-links { display: flex; gap: 15px; flex-wrap: wrap; align-items: center; font-size: 0.93rem; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .nav-links a.lang {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .hero { text-align: center; padding: 58px 0 42px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 13px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #bae6fd;
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: clamp(1.95rem, 4.8vw, 3.1rem); margin: 0 0 14px; line-height: 1.15; }
+    .subtitle {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 700px;
+      margin: 0 auto 28px;
+    }
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.96rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.12s ease, opacity 0.12s ease, border-color 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); text-decoration: none; opacity: 0.95; }
+    .btn-primary {
+      background: linear-gradient(90deg, var(--accent), var(--accent-dark));
+      color: #fff;
+    }
+    .btn-secondary {
+      background: var(--surface-alt);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .cta-note { margin: -14px 0 28px; font-size: 0.9rem; color: var(--muted); }
+
+    .notice {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      border-radius: 10px;
+      padding: 16px 18px;
+      color: var(--text);
+      margin-top: 18px;
+      font-size: 0.95rem;
+    }
+    .notice.before-open { margin: 0 auto 30px; max-width: 880px; text-align: left; }
+
+    /* Prévia com 2 abas */
+    .preview-tabs {
+      display: inline-flex;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+    .tab-pill {
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .tab-pill[aria-selected="true"], .tab-pill.active {
+      background: linear-gradient(90deg, var(--accent), var(--accent-dark));
+      color: #fff;
+    }
+    .preview-wrap {
+      margin: 0 auto;
+      max-width: 880px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      background: radial-gradient(circle at center, #141c2f 0%, #0b0e14 80%);
+      padding: 20px;
+      min-height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview-panel { width: 100%; display: flex; flex-direction: column; align-items: center; }
+    .preview-panel[hidden] { display: none; }
+    .preview-panel a { display: flex; justify-content: center; width: 100%; }
+    .preview-img-ext {
+      display: block;
+      max-width: 100%;
+      max-height: 520px;
+      width: auto;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .preview-img-phone {
+      display: block;
+      max-width: min(320px, 100%);
+      max-height: 560px;
+      width: auto;
+      height: auto;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .preview-fallback {
+      width: 100%;
+      max-width: 620px;
+      padding: 36px 24px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      background: rgba(19, 23, 32, 0.78);
+      color: var(--muted);
+      text-align: center;
+    }
+    .preview-fallback strong { display: block; color: var(--text); margin-bottom: 6px; font-size: 1rem; }
+    .preview-hint { margin: 10px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+    section { padding: 48px 0; border-top: 1px solid rgba(38, 48, 71, 0.65); }
+    h2 { font-size: 1.65rem; margin: 0 0 14px; }
+    .section-lead { color: var(--muted); margin: 0 0 22px; max-width: 760px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card-highlight { border-color: rgba(56, 189, 248, 0.45); }
+    .card h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .card ul, .card ol { margin: 12px 0 0; padding-left: 20px; color: var(--muted); font-size: 0.93rem; }
+    .card li { margin-bottom: 6px; }
+    .card .btn { margin-top: 14px; }
+    .part-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+    .part-tag.optional {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.38);
+      color: #bae6fd;
+    }
+
+    /* Pílulas */
+    .pills-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .pill-btn {
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .pill-btn:hover, .pill-btn.active {
+      border-color: var(--accent-2);
+      background: rgba(37, 99, 235, 0.22);
+    }
+
+    /* Demos interativas (#testar) */
+    .demo-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .demo-panel[hidden] { display: none; }
+
+    /* Demo 1: Simulador Pulo Automático */
+    .player-stage {
+      position: relative;
+      margin-top: 16px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: radial-gradient(circle at 30% 25%, #1d2b4f 0%, #090c14 75%);
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px;
+    }
+    .player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .player-badge {
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .player-center {
+      text-align: center;
+      padding: 18px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .player-scene-title { font-size: 1.25rem; font-weight: 700; color: var(--text); }
+    .player-scene-sub { font-size: 0.93rem; color: var(--muted); max-width: 480px; }
+    .player-overlay-banner {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 13px;
+      border-radius: 10px;
+      background: rgba(11, 14, 20, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+      font-size: 0.88rem;
+      font-weight: 600;
+      z-index: 3;
+    }
+    .player-overlay-banner[hidden] { display: none; }
+    .cancel-chip {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: none;
+      background: var(--danger);
+      color: #fff;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .site-btn-mock {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .site-btn-mock.clicked {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.24);
+      color: #bbf7d0;
+    }
+    .player-bar-wrap { margin-top: 8px; }
+    .player-progress {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+    .player-progress-fill {
+      height: 100%;
+      width: 34%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.3s ease, background 0.2s ease;
+    }
+    .player-progress-fill.ad { background: var(--warn); }
+
+    /* Demo 2: Mini Controle Remoto no Celular */
+    .remote-demo-grid {
+      display: grid;
+      grid-template-columns: minmax(250px, 310px) 1fr;
+      gap: 18px;
+      align-items: stretch;
+      margin-top: 14px;
+    }
+    .phone-mock {
+      background: #0a0d14;
+      border: 1px solid #2c3854;
+      border-radius: 24px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      user-select: none;
+    }
+    .phone-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 2px 4px;
+    }
+    .status-dot-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .dot-ok { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+    .phone-shutdown-banner {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      border-radius: 9px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .phone-shutdown-banner[hidden] { display: none; }
+    .pad-box {
+      position: relative;
+      height: 158px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 85%, rgba(56, 189, 248, 0.14), #111622 70%);
+      border: 1px solid #26324d;
+      overflow: hidden;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .pad-hint {
+      position: absolute;
+      inset: 0 32px 18px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      font-size: 0.78rem;
+      color: #64748b;
+      pointer-events: none;
+    }
+    .pad-scroll-rail {
+      position: absolute;
+      top: 8px;
+      right: 6px;
+      bottom: 18px;
+      width: 24px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      touch-action: none;
+      cursor: ns-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pad-scroll-thumb {
+      width: 6px;
+      height: 36px;
+      border-radius: 999px;
+      background: var(--accent-2);
+      transition: transform 0.08s linear;
+    }
+    .pad-arc-svg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 16px;
+      pointer-events: none;
+    }
+    .phone-clicks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .mini-btn {
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--accent-2); }
+    .mini-btn.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
+    .phone-vol-row { display: flex; align-items: center; gap: 6px; }
+    .phone-vol-row input[type="range"] { flex: 1; accent-color: var(--accent-2); }
+
+    .pc-screen {
+      position: relative;
+      background: #0c1220;
+      border: 1px solid #2b3854;
+      border-radius: 14px;
+      overflow: hidden;
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+    }
+    .pc-titlebar {
+      background: #141c2e;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pc-desktop {
+      position: relative;
+      flex: 1;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .pc-window {
+      background: #131a2a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pc-scroll-viewport {
+      height: 112px;
+      overflow-y: auto;
+      background: #0b0f1a;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .pc-scroll-viewport p { margin: 0 0 8px; }
+    .pc-hud {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+    }
+    .pc-chip {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .pc-cursor {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      border: 2px solid #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      left: 50%;
+      top: 50%;
+      transition: transform 0.08s ease;
+      z-index: 4;
+    }
+    .pc-cursor.clicking { transform: translate(-50%, -50%) scale(1.45); }
+    .pc-shutdown-modal {
+      position: absolute;
+      inset: 14px;
+      background: rgba(9, 11, 16, 0.94);
+      border: 1px solid rgba(239, 68, 68, 0.6);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      padding: 18px;
+      z-index: 5;
+    }
+    .pc-shutdown-modal[hidden] { display: none; }
+
+    /* Hash & Pix */
+    .hash {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .hash-label { font-size: 0.8rem; color: var(--muted); }
+    .hash-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+    .hash-row code {
+      flex: 1;
+      font-size: 0.77rem;
+      color: #67e8f9;
+      word-break: break-all;
+    }
+    .copy-btn {
+      flex: none;
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent-2); }
+
+    .pix-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-top: 14px;
+    }
+    .pix-box code { font-size: 0.96rem; color: #67e8f9; word-break: break-all; }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+    }
+    summary { cursor: pointer; font-weight: 600; }
+    details p, details ol { color: var(--muted); margin: 10px 0 0; }
+    details ol { padding-left: 20px; }
+    details li { margin-bottom: 5px; }
+
+    footer {
+      padding: 36px 0;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 740px) {
+      .remote-demo-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .hero { padding: 42px 0 30px; }
+      .nav-links { gap: 10px; font-size: 0.86rem; }
+      .btn { width: 100%; }
+      .preview-wrap { padding: 12px; }
+      .player-overlay-banner { position: static; margin-bottom: 10px; justify-content: space-between; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">Neto<span>Remote</span></a>
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="#partes">2 Partes</a>
+        <a href="#testar">Testar ao vivo</a>
+        <a href="#recursos">Recursos</a>
+        <a href="#streamings">Streamings</a>
+        <a href="#download">Download</a>
+        <a href="#historia">História</a>
+        <a href="#duvidas">Dúvidas</a>
+        <a href="#apoie">Apoie</a>
+        <a class="lang" href="https://github.com/NetoAppsBR/NetoRemote/blob/main/README.en.md">EN</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- SEÇÃO 1: HERO -->
+    <section class="hero" style="border-top:none;">
+      <div class="container">
+        <div class="badge">Versão 1.0.0 · Chrome, Brave, Edge &amp; Windows 10/11 · Português e Inglês · 100% Grátis</div>
+        <h1>Pule anúncios e aberturas sozinho — e controle seu PC do sofá</h1>
+        <p class="subtitle">
+          Em <strong>Português</strong> e <strong>Inglês</strong>, sem anúncios, sem rastreamento, sem assinatura e 100% gratuito.
+          Use só a extensão no navegador ou ative o mouse e controle remoto completo pelo celular.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/NetoAppsBR/NetoRemote/releases/latest/download/NetoRemote-Extensao-v1.0.0.zip">Baixar Extensão (.zip)</a>
+          <a class="btn btn-secondary" href="#download">Controle no Windows (Parte 2)</a>
+          <a class="btn btn-secondary" href="https://github.com/NetoAppsBR/NetoRemote">Ver no GitHub</a>
+        </div>
+        <p class="cta-note">
+          <a href="#download">Detalhes e código SHA-256</a> ·
+          <a href="https://github.com/NetoAppsBR/NetoRemote/releases">Todas as versões</a>
+        </p>
+
+        <div class="notice before-open">
+          <strong>Funciona em 2 partes — você escolhe.</strong> Se quiser apenas pular anúncios, aberturas, créditos e
+          <em>"Ainda está assistindo?"</em> no navegador, basta instalar a <strong>Parte 1 (extensão)</strong> — não precisa instalar nada no Windows.
+          A <strong>Parte 2 (mouse, teclado, volume, VLC e Alexa pelo celular)</strong> é totalmente opcional e roda só na sua rede privada.
+        </div>
+
+        <!-- Prévia com 2 abas -->
+        <div class="preview-tabs" role="tablist" aria-label="Prévias do NetoRemote">
+          <button class="tab-pill active" type="button" role="tab" aria-selected="true" data-preview-tab="ext">Extensão no navegador</button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-preview-tab="phone">Controle no celular</button>
+        </div>
+
+        <div class="preview-wrap">
+          <div class="preview-panel" data-preview-panel="ext">
+            <a href="preview-extensao.png" target="_blank" rel="noopener">
+              <img class="preview-img-ext" src="preview-extensao.jpg" alt="Interface da extensão NetoRemote no navegador"
+                   onerror="this.parentElement.hidden=true;this.parentElement.nextElementSibling.hidden=false;">
+            </a>
+            <div class="preview-fallback" hidden>
+              <strong>Prévia da extensão (Parte 1)</strong>
+              Salve o print da extensão em <code>docs/preview-extensao.jpg</code> e <code>docs/preview-extensao.png</code> para exibir aqui.
+              Enquanto isso, experimente a demonstração interativa abaixo em <a href="#testar">Testar ao vivo</a>!
+            </div>
+            <p class="preview-hint">Clique na imagem para abrir em tamanho real.</p>
+          </div>
+
+          <div class="preview-panel" data-preview-panel="phone" hidden>
+            <a href="preview-celular.png" target="_blank" rel="noopener">
+              <img class="preview-img-phone" src="preview-celular.jpg" alt="Controle remoto NetoRemote no celular"
+                   onerror="this.parentElement.hidden=true;this.parentElement.nextElementSibling.hidden=false;">
+            </a>
+            <div class="preview-fallback" hidden>
+              <strong>Prévia do controle no celular (Parte 2)</strong>
+              Salve o print do app no celular em <code>docs/preview-celular.jpg</code> e <code>docs/preview-celular.png</code> para exibir aqui.
+              Enquanto isso, teste o touchpad interativo abaixo em <a href="#testar">Testar ao vivo</a>!
+            </div>
+            <p class="preview-hint">Clique na imagem para abrir em tamanho real.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 2: 2 PARTES -->
+    <section id="partes">
+      <div class="container">
+        <h2>Escolha como usar</h2>
+        <p class="section-lead">Comece apenas com a extensão leve no navegador e ative o controle remoto no Windows só se quiser controlar o computador do sofá.</p>
+        <div class="grid-2">
+          <div class="card card-highlight">
+            <span class="part-tag">Funciona sozinha</span>
+            <h3>Parte 1 — Extensão do Navegador</h3>
+            <p>Não precisa instalar nada no Windows. Carregue no Chrome, Brave ou Edge e pronto.</p>
+            <ul>
+              <li>Pula anúncios automaticamente assim que o botão libera (inclusive no YouTube).</li>
+              <li>Pula aberturas e resumos com contagem de 5s e botão <strong>Cancelar (Esc)</strong>.</li>
+              <li>Avança para o próximo episódio nos créditos (5s + Cancelar).</li>
+              <li>Confirma <em>"Ainda está assistindo?"</em> sozinha e permite trocar entre <strong>PT / EN</strong>.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <span class="part-tag optional">Opcional · Windows + Celular</span>
+            <h3>Parte 2 — Mouse e Controle Remoto</h3>
+            <p>Transforma iPhone ou Android em controle completo do Windows 10/11, 100% local na rede privada do Tailscale.</p>
+            <ul>
+              <li>Touchpad com faixa de rolagem lateral à direita e Air Mouse inclinando o celular.</li>
+              <li>Teclado ao vivo e modo Rascunho, volume, mídia e controle direto do <strong>VLC</strong>.</li>
+              <li>Atalhos de programas/sites, macros, apresentações e área de transferência.</li>
+              <li>Desligamento seguro com contagem de 30s e comandos de voz pela <strong>Alexa</strong> (opcional).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 3: DEMONSTRAÇÃO INTERATIVA AO VIVO -->
+    <section id="testar">
+      <div class="container">
+        <h2>Testar ao vivo no navegador</h2>
+        <p class="section-lead">Veja na prática como as duas partes do NetoRemote funcionam antes mesmo de baixar.</p>
+
+        <div class="preview-tabs" role="tablist" aria-label="Demonstrações interativas">
+          <button class="tab-pill active" type="button" role="tab" aria-selected="true" data-demo-tab="autoskip">Parte 1 · Pulo Automático</button>
+          <button class="tab-pill" type="button" role="tab" aria-selected="false" data-demo-tab="remote">Parte 2 · Mini Controle no Celular</button>
+        </div>
+
+        <div class="demo-shell">
+          <!-- ABA 1: SIMULADOR PULO AUTOMÁTICO -->
+          <div class="demo-panel" data-demo-panel="autoskip">
+            <div class="pills-list" role="group" aria-label="Cenários de pulo automático">
+              <button class="pill pill-btn active" type="button" data-sim="ad">Pular anúncio</button>
+              <button class="pill pill-btn" type="button" data-sim="intro">Pular abertura (5s)</button>
+              <button class="pill pill-btn" type="button" data-sim="next">Próximo episódio (5s)</button>
+              <button class="pill pill-btn" type="button" data-sim="still">"Ainda está assistindo?"</button>
+            </div>
+
+            <div class="player-stage" id="simStage">
+              <div class="player-overlay-banner" id="simBanner" hidden>
+                <span id="simBannerText">Pulando abertura em 5s</span>
+                <button class="cancel-chip" id="simCancelBtn" type="button">Cancelar (Esc)</button>
+              </div>
+
+              <div class="player-top">
+                <span class="player-badge" id="simSource">YouTube · Simulação</span>
+                <span id="simStateLabel">Aguardando...</span>
+              </div>
+
+              <div class="player-center">
+                <div class="player-scene-title" id="simTitle">Anúncio em exibição</div>
+                <div class="player-scene-sub" id="simSub">Assim que o botão oficial liberar, o NetoRemote clica automaticamente.</div>
+                <div class="site-btn-mock" id="simSiteBtn">Pular anúncio em 3...</div>
+              </div>
+
+              <div class="player-bar-wrap">
+                <div class="player-progress"><div class="player-progress-fill ad" id="simBar"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ABA 2: MINI CONTROLE REMOTO NO CELULAR -->
+          <div class="demo-panel" data-demo-panel="remote" hidden>
+            <div class="remote-demo-grid">
+              <!-- Mockup do Celular -->
+              <div class="phone-mock">
+                <div class="phone-top">
+                  <span>NetoRemote</span>
+                  <span class="status-dot-inline"><span class="dot-ok"></span> Conectado</span>
+                </div>
+
+                <div class="phone-shutdown-banner" id="demoPhoneShutdown" hidden>
+                  <span id="demoPhoneShutdownText">Desligando em 30s...</span>
+                  <button class="cancel-chip" id="demoPhoneCancelShutdown" type="button">Cancelar</button>
+                </div>
+
+                <div class="pad-box" id="demoPad">
+                  <div class="pad-hint">Arraste aqui para mover o mouse · Faixa à direita para rolar</div>
+                  <div class="pad-scroll-rail" id="demoScrollRail" title="Arraste para rolar a página no PC">
+                    <div class="pad-scroll-thumb" id="demoScrollThumb"></div>
+                  </div>
+                  <svg class="pad-arc-svg" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M 6,3 Q 150,16 294,3" fill="none" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.85"></path>
+                  </svg>
+                </div>
+
+                <div class="phone-clicks">
+                  <button class="mini-btn" id="demoLeftClick" type="button">Clique Esq.</button>
+                  <button class="mini-btn" id="demoRightClick" type="button">Clique Dir.</button>
+                </div>
+
+                <div class="phone-vol-row">
+                  <button class="mini-btn" id="demoMuteBtn" type="button">🔊 Mudo</button>
+                  <input id="demoVolRange" type="range" min="0" max="100" value="65" aria-label="Volume do PC">
+                </div>
+
+                <div class="phone-clicks">
+                  <button class="mini-btn" id="demoPlayBtn" type="button">⏸ Pausar</button>
+                  <button class="mini-btn danger" id="demoShutdownBtn" type="button">⏻ Desligar PC</button>
+                </div>
+              </div>
+
+              <!-- Mini tela do PC Windows -->
+              <div class="pc-screen" id="demoPcScreen">
+                <div class="pc-titlebar">
+                  <span>Windows 11 · Tela simulada do PC</span>
+                  <span id="demoPcAction">Mova o dedo/mouse no touchpad</span>
+                </div>
+
+                <div class="pc-desktop">
+                  <div class="pc-hud">
+                    <span class="pc-chip" id="demoPcPlay">▶ Tocando série</span>
+                    <span class="pc-chip" id="demoPcVol">🔊 Volume: 65%</span>
+                    <span class="pc-chip" id="demoPcClick">Clique: pronto</span>
+                  </div>
+
+                  <div class="pc-window">
+                    <strong style="font-size:0.88rem;">Página aberta no PC (role na faixa lateral direita do celular)</strong>
+                    <div class="pc-scroll-viewport" id="demoPcScroll">
+                      <p><strong>Episódio 01</strong> — Mova o ponteiro azul arrastando no touchpad à esquerda.</p>
+                      <p><strong>Rolagem lateral:</strong> arraste para cima ou para baixo na barrinha azul à direita do touchpad para rolar esta caixa suavemente.</p>
+                      <p><strong>Controle de mídia:</strong> teste o botão Pausar/Reproduzir e o controle deslizante de Volume ou Mudo.</p>
+                      <p><strong>Desligamento seguro:</strong> clique em "Desligar PC" para ver a contagem regressiva real de 30 segundos com botão Cancelar no PC e no celular.</p>
+                      <p><strong>Privacidade:</strong> no uso real, tudo trafega direto dentro da sua rede privada Tailscale, sem servidores externos.</p>
+                    </div>
+                  </div>
+
+                  <div class="pc-cursor" id="demoPcCursor"></div>
+
+                  <div class="pc-shutdown-modal" id="demoPcShutdownModal" hidden>
+                    <strong style="font-size:1.1rem;color:#fecaca;" id="demoPcShutdownText">Desligando o computador em 30s...</strong>
+                    <p style="margin:0;font-size:0.86rem;color:var(--muted);">Você pode cancelar aqui no PC, no celular ou dizendo "Alexa, cancelar desligamento".</p>
+                    <button class="btn btn-primary" id="demoPcCancelShutdown" type="button" style="padding:8px 16px;">Cancelar desligamento</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 4: SITES E PLAYERS COMPATÍVEIS -->
+    <section id="streamings">
+      <div class="container">
+        <h2>Sites e players compatíveis</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Na Extensão (Parte 1)</h3>
+            <div class="pills-list">
+              <span class="pill">YouTube</span>
+              <span class="pill">Netflix</span>
+              <span class="pill">Prime Video</span>
+              <span class="pill">Disney+</span>
+              <span class="pill">Max (HBO Max)</span>
+              <span class="pill">Crunchyroll</span>
+              <span class="pill">Outros players compatíveis (PT/EN)</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>No Controle do Windows (Parte 2)</h3>
+            <div class="pills-list">
+              <span class="pill">VLC Media Player</span>
+              <span class="pill">Chrome, Brave e Edge</span>
+              <span class="pill">Mídia e Volume do Windows</span>
+              <span class="pill">iPhone (Safari)</span>
+              <span class="pill">Android (Chrome)</span>
+              <span class="pill">Alexa (Sinric Pro)</span>
+            </div>
+          </div>
+        </div>
+        <p class="section-lead" style="margin-top:14px;margin-bottom:0;font-size:0.9rem;">
+          Sites de streaming mudam o formato dos botões de tempos em tempos. Se algum botão parar de pular, é fácil avisar em
+          <a href="https://github.com/NetoAppsBR/NetoRemote/issues/new/choose">Relatar problema</a> ou ajustar direto em <code>extension/selectors.json</code>.
+        </p>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 5: PRINCIPAIS RECURSOS (GRADE 3x3) -->
+    <section id="recursos">
+      <div class="container">
+        <h2>Principais recursos</h2>
+        <div class="grid-3">
+          <div class="card">
+            <h3>4 chavinhas independentes + PT/EN</h3>
+            <p>Ligue apenas o que quiser pular, cancele qualquer contagem em 5s com <code>Esc</code> e troque entre Português e Inglês direto na extensão, no celular e no painel.</p>
+          </div>
+          <div class="card">
+            <h3>Touchpad, rolagem lateral e Air Mouse</h3>
+            <p>Mova o cursor com o dedo, role páginas pela faixa lateral direita ou incline o celular no modo Air Mouse.</p>
+          </div>
+          <div class="card">
+            <h3>Teclado ao vivo e modo Rascunho</h3>
+            <p>Digite direto no PC ou monte mensagens com acentos e emojis antes de enviar, com <code>Alt+Tab</code>, <code>Ctrl+C/V</code>, <code>Win+D</code> e <code>F1–F12</code>.</p>
+          </div>
+          <div class="card">
+            <h3>Roteamento inteligente de mídia e VLC</h3>
+            <p>Prioriza o player em foco — se o VLC estiver na frente, o comando vai para ele; avanço/volta de 10s universal, próximo episódio e volume.</p>
+          </div>
+          <div class="card">
+            <h3>Atalhos, Macros e Apresentações</h3>
+            <p>Abra sites ou programas cadastrados, dispare sequências em 1 toque, controle slides e envie ou busque textos da área de transferência.</p>
+          </div>
+          <div class="card">
+            <h3>Desligamento seguro (30 segundos)</h3>
+            <p>Bloqueie, suspenda, reinicie ou desligue o PC do sofá com contagem regressiva de 30s e botão Cancelar no PC, no celular ou por voz.</p>
+          </div>
+          <div class="card">
+            <h3>Controle por voz com Alexa (opcional)</h3>
+            <p>Desligado por padrão. Conecte com Sinric Pro para controlar volume, pausa, pulos e cancelamento de desligamento por voz. <a href="#alexa">Veja como configurar</a>.</p>
+          </div>
+          <div class="card">
+            <h3>100% local e rede privada</h3>
+            <p>Sem servidores externos e sem rastreamento. Usa Tailscale HTTPS privado, sem abrir portas no roteador e sem expor seu PC na internet. <a href="#tailscale">Saiba mais</a>.</p>
+          </div>
+          <div class="card">
+            <h3>Segurança real no Windows</h3>
+            <p>Pareamento por QR Code e código de 6 dígitos de uso único, chaves protegidas com Windows DPAPI, usuário comum por padrão e revogação em 1 clique.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 6: DOWNLOAD -->
+    <section id="download">
+      <div class="container">
+        <h2>Download — Versão 1.0.0</h2>
+        <div class="grid-2">
+          <div class="card card-highlight">
+            <span class="part-tag">Recomendado para começar</span>
+            <h3>Parte 1: Só a Extensão (.zip)</h3>
+            <p>Arquivo: <code>NetoRemote-Extensao-v1.0.0.zip</code></p>
+            <ol>
+              <li>Baixe e extraia em uma pasta fixa (ex.: <em>Documentos</em>) sem apagar depois.</li>
+              <li>Abra <code>chrome://extensions</code>, <code>brave://extensions</code> ou <code>edge://extensions</code>.</li>
+              <li>Ative o <strong>Modo do desenvolvedor</strong> (canto superior direito).</li>
+              <li>Clique em <strong>Carregar sem compactação</strong> e escolha a pasta <code>NetoRemote-Extensao</code>.</li>
+            </ol>
+            <div class="hash">
+              <div class="hash-label">SHA-256 (NetoRemote-Extensao-v1.0.0.zip)</div>
+              <div class="hash-row">
+                <code id="hashExt">7708d4256024b41ddf8e32679a83947b8ab097f93f2b4b9f361c1f4eaff1d1b2</code>
+                <button class="copy-btn" type="button" data-copy-target="hashExt">Copiar</button>
+              </div>
+            </div>
+            <a class="btn btn-primary" href="https://github.com/NetoAppsBR/NetoRemote/releases/latest/download/NetoRemote-Extensao-v1.0.0.zip">Baixar extensão (.zip)</a>
+          </div>
+
+          <div class="card">
+            <span class="part-tag optional">Opcional · Windows 10/11</span>
+            <h3>Parte 2: Projeto Completo / Windows (.zip)</h3>
+            <p>Pacote completo via aba <strong>Releases</strong> ou <strong>Code → Download ZIP</strong>.</p>
+            <ol>
+              <li>Baixe o projeto completo e extraia no seu computador Windows.</li>
+              <li>Dê duplo clique em <code>installer\instalar.bat</code> (instala/atualiza sem apagar configurações).</li>
+              <li>Entre no <strong>Tailscale</strong> no PC e no celular (configuração única).</li>
+              <li>Leia o <strong>QR Code</strong> no celular, adicione à Tela de Início e digite o código de 6 dígitos.</li>
+            </ol>
+            <div class="hash">
+              <div class="hash-label">Verificação oficial de integridade</div>
+              <div class="hash-row">
+                <code id="hashSums">Confira SHA256SUMS.txt na página oficial de Releases</code>
+                <button class="copy-btn" type="button" data-copy-text="Get-FileHash .\NetoRemote-Extensao-v1.0.0.zip -Algorithm SHA256">Copiar comando</button>
+              </div>
+            </div>
+            <a class="btn btn-secondary" href="https://github.com/NetoAppsBR/NetoRemote/releases/latest">Ver no GitHub / Releases</a>
+          </div>
+        </div>
+
+        <div class="notice">
+          <strong>Segurança e verificação:</strong> baixe o NetoRemote apenas pela página oficial de Releases no GitHub.
+          Por ser um projeto gratuito e independente sem certificado pago de assinatura, o Windows SmartScreen pode exibir um aviso ao rodar a Parte 2 pela primeira vez.
+          Para conferir a integridade do arquivo no PowerShell, rode <code>Get-FileHash .\NetoRemote-Extensao-v1.0.0.zip -Algorithm SHA256</code> e compare com o arquivo <code>SHA256SUMS.txt</code> do Release.
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 7: HISTÓRIA -->
+    <section id="historia">
+      <div class="container">
+        <h2>Por que eu criei o NetoRemote</h2>
+        <div class="card">
+          <p style="font-size:1rem;color:var(--text);">
+            Oi, eu sou o Neto. Criei o NetoRemote porque eu queria assistir filmes, séries e vídeos no PC deitado no sofá, sem precisar levantar toda hora para pular anúncio, pular abertura ou mexer no mouse e no volume — e sem pagar assinatura nem encher o computador de programas pesados. Eu cuido da ideia, das decisões e dos testes no meu próprio PC e celular, e desenvolvi o código com a ajuda de ferramentas de IA. Se algo não funcionar ou se algum streaming mudar um botão, <a href="https://github.com/NetoAppsBR/NetoRemote/issues">conte para mim</a> — vou tentar melhorar.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 8: DÚVIDAS COMUNS -->
+    <section id="duvidas">
+      <div class="container">
+        <h2>Dúvidas comuns</h2>
+
+        <details>
+          <summary>Preciso instalar o programa no Windows se só quero pular anúncios e aberturas?</summary>
+          <p>Não. A <strong>Parte 1 (extensão do navegador)</strong> funciona 100% sozinha no Chrome, Brave e Edge. A chavinha de controle remoto já vem desligada por padrão e não tenta conectar a nada.</p>
+        </details>
+
+        <details>
+          <summary>Por que aparece uma barra rápida no topo do navegador ao pular anúncio no YouTube?</summary>
+          <p>É um aviso automático do próprio navegador quando a extensão envia um clique real aceito pelo player do YouTube. Ela aparece por cerca de 1 segundo apenas para clicar no botão oficial de pular anúncio e some logo em seguida.</p>
+        </details>
+
+        <details>
+          <summary>Funciona no iPhone e no Android? Precisa baixar na App Store ou Play Store?</summary>
+          <p>Sim, funciona no iPhone (Safari) e no Android (Chrome) sem precisar baixar nada de loja. Depois de ler o QR Code no painel do PC, basta tocar em <strong>Adicionar à Tela de Início</strong> para usar em tela cheia como aplicativo.</p>
+        </details>
+
+        <details id="tailscale">
+          <summary>O NetoRemote expõe meu computador para a internet? Por que usa Tailscale?</summary>
+          <p>Não expõe! O NetoRemote usa o <strong>Tailscale Serve</strong>, que cria um endereço HTTPS privado acessível apenas pelos aparelhos logados na sua própria conta do Tailscale — sem abrir portas no roteador e sem nunca usar Tailscale Funnel (internet pública). Além disso, cada celular precisa ser pareado com um código único de 6 dígitos.</p>
+        </details>
+
+        <details id="alexa">
+          <summary>Como configurar o controle por voz com a Alexa?</summary>
+          <p>O recurso é opcional e vem desligado por padrão. Para ativar:</p>
+          <ol>
+            <li>Crie uma conta gratuita em <a href="https://portal.sinric.pro" target="_blank" rel="noopener">portal.sinric.pro</a> e adicione <strong>1 dispositivo do tipo TV</strong> (ex.: <em>Computador</em>).</li>
+            <li>Copie o <strong>App Key</strong>, o <strong>App Secret</strong> e o <strong>Device ID</strong> desse dispositivo.</li>
+            <li>Abra o painel local do NetoRemote no PC (ícone perto do relógio) e cole esses 3 dados na seção <strong>Alexa+ via Sinric Pro</strong>.</li>
+            <li>Ative a skill <strong>Sinric Pro</strong> no aplicativo da Alexa e sincronize os dispositivos.</li>
+            <li>Crie rotinas personalizadas na Alexa (ex.: <em>"pular abertura"</em>, <em>"próximo episódio"</em>, <em>"pausar série"</em>, <em>"cancelar desligamento"</em>).</li>
+          </ol>
+          <p><strong>Importante:</strong> nunca compartilhe seu <code>AppKey</code>, <code>AppSecret</code> ou <code>DeviceId</code> em relatos de problema ou prints.</p>
+        </details>
+
+        <details id="vlc">
+          <summary>Como conectar com o VLC para controlar filmes e séries baixados?</summary>
+          <ol>
+            <li>No VLC, abra <strong>Ferramentas → Preferências</strong> e marque <strong>Todos</strong> no canto inferior esquerdo.</li>
+            <li>Vá em <strong>Interface → Interfaces principais</strong> e marque a opção <strong>Web</strong>.</li>
+            <li>Em <strong>Interface → Interfaces principais → Lua</strong>, defina uma senha em <em>Lua HTTP</em> e salve.</li>
+            <li><strong>Feche e abra o VLC novamente</strong> para aplicar.</li>
+            <li>No painel local do NetoRemote (seção 4), digite a mesma senha e clique em <strong>Testar Conexão VLC</strong>.</li>
+          </ol>
+        </details>
+
+        <details>
+          <summary>Por que o mouse ou teclado não responde em algumas janelas ou na tela de bloqueio?</summary>
+          <p>Por segurança do Windows, janelas abertas como Administrador bloqueiam cliques remotos por padrão (o app avisa na tela do celular, e há uma opção avançada desligada por padrão no painel local). Já a tela de bloqueio, confirmações UAC e <code>Ctrl+Alt+Del</code> são sempre bloqueados pelo próprio Windows.</p>
+        </details>
+
+        <details>
+          <summary>Um site de streaming parou de pular abertura ou próximo episódio. O que fazer?</summary>
+          <p>Primeiro, recarregue a extensão na página de extensões do navegador e pressione <code>F5</code> na aba do vídeo. Se o site mudou o botão recentemente, avise em <a href="https://github.com/NetoAppsBR/NetoRemote/issues/new/choose">Relatar problema</a> ou ajuste a regra em <code>extension/selectors.json</code>.</p>
+        </details>
+
+        <details>
+          <summary>Como desinstalar completamente?</summary>
+          <p><strong>Parte 1 (Extensão):</strong> remova na página de extensões do navegador e apague a pasta extraída.<br>
+          <strong>Parte 2 (Windows):</strong> execute <code>installer\desinstalar.ps1</code> com o PowerShell — ele remove apenas o NetoRemote e sua configuração no Tailscale.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 9: APOIE -->
+    <section id="apoie">
+      <div class="container">
+        <h2>Apoie o projeto</h2>
+        <div class="card">
+          <p>
+            O <strong>NetoRemote</strong> é gratuito, sem anúncios e feito de forma independente. Se ele facilitou sua vida no sofá,
+            deixar uma <a href="https://github.com/NetoAppsBR/NetoRemote">estrela ⭐ no GitHub</a> já ajuda muito!
+            Se quiser apoiar com qualquer valor via Pix:
+          </p>
+          <div class="pix-box">
+            <code id="pixKey">969c9844-a6cc-426d-a8fd-e718f8aabb32</code>
+            <button class="copy-btn" type="button" data-copy-target="pixKey" data-copy-label="Copiar chave Pix">Copiar chave Pix</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="https://github.com/NetoAppsBR/NetoRemote">NetoRemote</a>
+        <a href="https://github.com/NetoAppsBR/NetoRemote/blob/main/LICENSE">Licença (MIT)</a>
+        <a href="https://github.com/NetoAppsBR/NetoRemote/blob/main/SECURITY.md">Segurança</a>
+        <a href="https://github.com/NetoAppsBR/NetoRemote/issues/new/choose">Relatar problema</a>
+        <a href="https://github.com/NetoAppsBR/NetoRemote/blob/main/README.en.md">English</a>
+        <a href="https://netoappsbr.github.io/NetoRGB/">Conheça também: NetoRGB</a>
+      </div>
+      <p style="max-width:780px;margin:0 auto;">
+        Fornecido "no estado em que se encontra", sem garantia e por sua conta e risco. Projeto independente, não afiliado a YouTube, Google, Netflix, Amazon/Prime Video/Alexa, Disney+, Max, Crunchyroll, Tailscale, VideoLAN (VLC) ou Sinric Pro.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // 1. Abas de prévia (Extensão / Celular)
+      document.querySelectorAll('[data-preview-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.previewTab;
+          document.querySelectorAll('[data-preview-tab]').forEach((b) => {
+            const on = b === btn;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('[data-preview-panel]').forEach((p) => {
+            p.hidden = p.dataset.previewPanel !== target;
+          });
+        });
+      });
+
+      // 2. Botões de copiar (SHA-256, comando e Pix)
+      document.querySelectorAll('[data-copy-target], [data-copy-text]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const text = btn.dataset.copyText || (document.getElementById(btn.dataset.copyTarget)?.textContent || '').trim();
+          if (!text) return;
+          const original = btn.dataset.copyLabel || btn.textContent;
+          try {
+            await navigator.clipboard.writeText(text);
+            btn.textContent = 'Copiado!';
+            setTimeout(() => { btn.textContent = original; }, 1800);
+          } catch {
+            btn.textContent = 'Selecione e copie';
+            setTimeout(() => { btn.textContent = original; }, 2000);
+          }
+        });
+      });
+
+      // 3. Abrir acordeão automaticamente ao navegar por #id (#tailscale, #alexa, #vlc)
+      function openHashDetails() {
+        const id = location.hash ? location.hash.slice(1) : '';
+        if (!id) return;
+        const el = document.getElementById(id);
+        if (el && el.tagName === 'DETAILS') {
+          el.open = true;
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+      window.addEventListener('hashchange', openHashDetails);
+      openHashDetails();
+
+      // 4. Abas das Demonstrações Interativas (#testar)
+      let simTimers = [];
+      let shutdownInterval = null;
+      let simActiveCountdown = false;
+
+      function clearSimTimers() {
+        simTimers.forEach((id) => { clearTimeout(id); clearInterval(id); });
+        simTimers = [];
+        simActiveCountdown = false;
+      }
+
+      function stopDemoShutdown() {
+        if (shutdownInterval) {
+          clearInterval(shutdownInterval);
+          shutdownInterval = null;
+        }
+        document.getElementById('demoPhoneShutdown').hidden = true;
+        document.getElementById('demoPcShutdownModal').hidden = true;
+      }
+
+      document.querySelectorAll('[data-demo-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.demoTab;
+          document.querySelectorAll('[data-demo-tab]').forEach((b) => {
+            const on = b === btn;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('[data-demo-panel]').forEach((p) => {
+            p.hidden = p.dataset.demoPanel !== target;
+          });
+          if (target === 'autoskip') {
+            stopDemoShutdown();
+            runSim(currentSimMode);
+          } else {
+            clearSimTimers();
+          }
+        });
+      });
+
+      // 5. Simulador Parte 1 — Pulo Automático
+      const simBanner = document.getElementById('simBanner');
+      const simBannerText = document.getElementById('simBannerText');
+      const simCancelBtn = document.getElementById('simCancelBtn');
+      const simSource = document.getElementById('simSource');
+      const simStateLabel = document.getElementById('simStateLabel');
+      const simTitle = document.getElementById('simTitle');
+      const simSub = document.getElementById('simSub');
+      const simSiteBtn = document.getElementById('simSiteBtn');
+      const simBar = document.getElementById('simBar');
+      let currentSimMode = 'ad';
+
+      function cancelSimCountdown() {
+        if (!simActiveCountdown) return;
+        clearSimTimers();
+        simBanner.hidden = true;
+        simStateLabel.textContent = 'Cancelado pelo usuário';
+        simTitle.textContent = currentSimMode === 'intro' ? 'Pulo cancelado — assistindo a abertura' : 'Pulo cancelado — continuando nos créditos';
+        simSub.textContent = 'O NetoRemote respeita sua escolha e não tenta pular de novo neste trecho.';
+      }
+
+      simCancelBtn.addEventListener('click', cancelSimCountdown);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && simActiveCountdown) cancelSimCountdown();
+      });
+
+      function runSim(mode) {
+        currentSimMode = mode;
+        clearSimTimers();
+        document.querySelectorAll('[data-sim]').forEach((b) => b.classList.toggle('active', b.dataset.sim === mode));
+        simBanner.hidden = true;
+        simCancelBtn.hidden = false;
+        simSiteBtn.classList.remove('clicked');
+        simSiteBtn.hidden = false;
+        simBar.classList.remove('ad');
+
+        if (mode === 'ad') {
+          simSource.textContent = 'YouTube · Simulação';
+          simStateLabel.textContent = 'Anúncio detectado';
+          simTitle.textContent = 'Anúncio em exibição';
+          simSub.textContent = 'Aguardando o botão oficial do YouTube ficar clicável...';
+          simBar.classList.add('ad');
+          simBar.style.width = '20%';
+          let sec = 3;
+          simSiteBtn.textContent = `Pular anúncio em ${sec}...`;
+          const iv = setInterval(() => {
+            sec--;
+            if (sec > 0) {
+              simSiteBtn.textContent = `Pular anúncio em ${sec}...`;
+              simBar.style.width = `${(4 - sec) * 24}%`;
+            } else {
+              clearInterval(iv);
+              simSiteBtn.textContent = 'Pular anúncio ⏭';
+              simSiteBtn.classList.add('clicked');
+              simTimers.push(setTimeout(() => {
+                simBannerText.textContent = 'Anúncio pulado automaticamente!';
+                simCancelBtn.hidden = true;
+                simBanner.hidden = false;
+                simBar.classList.remove('ad');
+                simBar.style.width = '45%';
+                simStateLabel.textContent = 'Vídeo principal tocando';
+                simTitle.textContent = 'Anúncio pulado automaticamente!';
+                simSub.textContent = 'Sem precisar levantar do sofá nem procurar o mouse.';
+                simSiteBtn.hidden = true;
+              }, 450));
+            }
+          }, 900);
+          simTimers.push(iv);
+        } else if (mode === 'intro' || mode === 'next') {
+          const isIntro = mode === 'intro';
+          simSource.textContent = isIntro ? 'Netflix / Prime Video · Simulação' : 'Créditos finais · Simulação';
+          simStateLabel.textContent = 'Contagem ativa (clique Cancelar ou aperte Esc)';
+          simTitle.textContent = isIntro ? 'Abertura da série começou' : 'Créditos do Episódio 01';
+          simSub.textContent = isIntro ? 'Contagem regressiva de 5 segundos com botão Cancelar.' : 'Cartão de próximo episódio detectado com 5 segundos para cancelar.';
+          simSiteBtn.textContent = isIntro ? 'Pular abertura' : 'Próximo episódio';
+          simBar.style.width = isIntro ? '14%' : '92%';
+          let sec = 5;
+          simActiveCountdown = true;
+          simBannerText.textContent = `${isIntro ? 'Pulando abertura' : 'Próximo episódio'} em ${sec}s`;
+          simBanner.hidden = false;
+          const iv = setInterval(() => {
+            sec--;
+            if (sec > 0) {
+              simBannerText.textContent = `${isIntro ? 'Pulando abertura' : 'Próximo episódio'} em ${sec}s`;
+            } else {
+              clearInterval(iv);
+              simActiveCountdown = false;
+              simBanner.hidden = true;
+              simSiteBtn.classList.add('clicked');
+              simStateLabel.textContent = 'Executado automaticamente';
+              simTitle.textContent = isIntro ? 'Abertura pulada!' : 'Episódio 02 iniciado!';
+              simSub.textContent = isIntro ? 'Você já está direto na cena do episódio.' : 'Maratona contínua sem tocar no controle.';
+              simBar.style.width = isIntro ? '28%' : '4%';
+            }
+          }, 1000);
+          simTimers.push(iv);
+        } else if (mode === 'still') {
+          simSource.textContent = 'Streaming · Simulação';
+          simStateLabel.textContent = 'Aviso de pausa detectado';
+          simTitle.textContent = '"Você ainda está assistindo?"';
+          simSub.textContent = 'O NetoRemote confirma automaticamente para o vídeo não parar.';
+          simSiteBtn.textContent = 'Continuar assistindo';
+          simBar.style.width = '58%';
+          simTimers.push(setTimeout(() => {
+            simSiteBtn.classList.add('clicked');
+            simBannerText.textContent = 'Confirmado: continuando reprodução';
+            simCancelBtn.hidden = true;
+            simBanner.hidden = false;
+            simStateLabel.textContent = 'Reprodução retomada';
+            simTitle.textContent = 'Confirmado sozinho!';
+            simSub.textContent = 'O vídeo continuou tocando normalmente.';
+          }, 1100));
+        }
+      }
+
+      document.querySelectorAll('[data-sim]').forEach((btn) => {
+        btn.addEventListener('click', () => runSim(btn.dataset.sim));
+      });
+      runSim('ad');
+
+      // 6. Simulador Parte 2 — Mini Controle Remoto no Celular
+      const demoPad = document.getElementById('demoPad');
+      const demoScrollRail = document.getElementById('demoScrollRail');
+      const demoScrollThumb = document.getElementById('demoScrollThumb');
+      const demoPcCursor = document.getElementById('demoPcCursor');
+      const demoPcScroll = document.getElementById('demoPcScroll');
+      const demoPcAction = document.getElementById('demoPcAction');
+      const demoPcClick = document.getElementById('demoPcClick');
+      const demoPcPlay = document.getElementById('demoPcPlay');
+      const demoPcVol = document.getElementById('demoPcVol');
+      const demoPlayBtn = document.getElementById('demoPlayBtn');
+      const demoMuteBtn = document.getElementById('demoMuteBtn');
+      const demoVolRange = document.getElementById('demoVolRange');
+
+      let cursorX = 50;
+      let cursorY = 50;
+      let padDragging = false;
+      let padLastX = 0;
+      let padLastY = 0;
+      let railDragging = false;
+      let railLastY = 0;
+      let demoPlaying = true;
+      let demoMuted = false;
+
+      function updateCursor() {
+        cursorX = Math.max(4, Math.min(96, cursorX));
+        cursorY = Math.max(8, Math.min(92, cursorY));
+        demoPcCursor.style.left = cursorX + '%';
+        demoPcCursor.style.top = cursorY + '%';
+      }
+
+      function pulseClick(label) {
+        demoPcClick.textContent = label;
+        demoPcAction.textContent = label;
+        demoPcCursor.classList.add('clicking');
+        setTimeout(() => demoPcCursor.classList.remove('clicking'), 180);
+      }
+
+      demoPad.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#demoScrollRail')) return;
+        padDragging = true;
+        padLastX = e.clientX;
+        padLastY = e.clientY;
+        demoPad.setPointerCapture(e.pointerId);
+      });
+      demoPad.addEventListener('pointermove', (e) => {
+        if (!padDragging) return;
+        const dx = e.clientX - padLastX;
+        const dy = e.clientY - padLastY;
+        padLastX = e.clientX;
+        padLastY = e.clientY;
+        cursorX += dx * 0.45;
+        cursorY += dy * 0.55;
+        updateCursor();
+        demoPcAction.textContent = 'Movendo cursor no PC';
+      });
+      demoPad.addEventListener('pointerup', () => { padDragging = false; });
+      demoPad.addEventListener('pointercancel', () => { padDragging = false; });
+
+      demoScrollRail.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        railDragging = true;
+        railLastY = e.clientY;
+        demoScrollRail.setPointerCapture(e.pointerId);
+      });
+      demoScrollRail.addEventListener('pointermove', (e) => {
+        if (!railDragging) return;
+        const dy = e.clientY - railLastY;
+        railLastY = e.clientY;
+        demoPcScroll.scrollTop += dy * 1.8;
+        const maxScroll = Math.max(1, demoPcScroll.scrollHeight - demoPcScroll.clientHeight);
+        const ratio = (demoPcScroll.scrollTop / maxScroll) - 0.5;
+        demoScrollThumb.style.transform = `translateY(${Math.round(ratio * 58)}px)`;
+        demoPcAction.textContent = 'Rolando página no PC';
+      });
+      demoScrollRail.addEventListener('pointerup', () => { railDragging = false; });
+      demoScrollRail.addEventListener('pointercancel', () => { railDragging = false; });
+
+      document.getElementById('demoLeftClick').addEventListener('click', () => pulseClick('Clique esquerdo'));
+      document.getElementById('demoRightClick').addEventListener('click', () => pulseClick('Clique direito'));
+
+      function updateVolUi() {
+        const v = demoVolRange.value;
+        demoMuteBtn.textContent = demoMuted ? '🔇 Mutado' : '🔊 Mudo';
+        demoPcVol.textContent = demoMuted ? '🔇 Volume: Mudo' : `🔊 Volume: ${v}%`;
+      }
+      demoVolRange.addEventListener('input', () => {
+        demoMuted = false;
+        updateVolUi();
+        demoPcAction.textContent = `Volume ajustado para ${demoVolRange.value}%`;
+      });
+      demoMuteBtn.addEventListener('click', () => {
+        demoMuted = !demoMuted;
+        updateVolUi();
+        demoPcAction.textContent = demoMuted ? 'Som silenciado' : 'Som reativado';
+      });
+
+      demoPlayBtn.addEventListener('click', () => {
+        demoPlaying = !demoPlaying;
+        demoPlayBtn.textContent = demoPlaying ? '⏸ Pausar' : '▶ Reproduzir';
+        demoPcPlay.textContent = demoPlaying ? '▶ Tocando série' : '⏸ Pausado';
+        demoPcAction.textContent = demoPlaying ? 'Reprodução retomada' : 'Vídeo pausado';
+      });
+
+      document.getElementById('demoShutdownBtn').addEventListener('click', () => {
+        stopDemoShutdown();
+        let sec = 30;
+        const phoneBanner = document.getElementById('demoPhoneShutdown');
+        const phoneTxt = document.getElementById('demoPhoneShutdownText');
+        const pcModal = document.getElementById('demoPcShutdownModal');
+        const pcTxt = document.getElementById('demoPcShutdownText');
+        const render = () => {
+          phoneTxt.textContent = `Desligando em ${sec}s...`;
+          pcTxt.textContent = `Desligando o computador em ${sec}s...`;
+        };
+        render();
+        phoneBanner.hidden = false;
+        pcModal.hidden = false;
+        demoPcAction.textContent = 'Desligamento seguro iniciado (30s)';
+        shutdownInterval = setInterval(() => {
+          sec--;
+          if (sec <= 0) {
+            stopDemoShutdown();
+            demoPcAction.textContent = 'Simulação concluída (no PC real desligaria agora)';
+          } else {
+            render();
+          }
+        }, 1000);
+      });
+
+      document.getElementById('demoPhoneCancelShutdown').addEventListener('click', () => {
+        stopDemoShutdown();
+        demoPcAction.textContent = 'Desligamento cancelado pelo celular!';
+      });
+      document.getElementById('demoPcCancelShutdown').addEventListener('click', () => {
+        stopDemoShutdown();
+        demoPcAction.textContent = 'Desligamento cancelado na tela do PC!';
+      });
+    })();
+  </script>
+</body>
+</html>
