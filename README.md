@@ -38,14 +38,16 @@ Você escolhe como prefere usar:
 - Outros sites com player de vídeo compatível (detecção automática de botões comuns em português e inglês).
 
 ### Como instalar só a extensão (Chrome, Brave ou Edge)
-1. Baixe este projeto (botão **Code → Download ZIP**) e extraia a pasta no seu computador.
+1. Baixe o arquivo **`NetoRemote-Extensao-v1.1.0.zip`** na aba **Releases** (à direita nesta página) e extraia em uma pasta fixa (por exemplo, em *Documentos*). **Não apague nem mova** essa pasta depois de carregar no navegador.
 2. Abra a página de extensões do seu navegador:
    - **Chrome:** `chrome://extensions`
    - **Brave:** `brave://extensions`
    - **Edge:** `edge://extensions`
 3. Ative o **Modo do desenvolvedor** (canto superior direito).
-4. Clique em **Carregar sem compactação** e selecione a pasta `extension` dentro do projeto extraído.
+4. Clique em **Carregar sem compactação** e selecione a pasta **`NetoRemote-Extensao`** (a pasta que contém o arquivo `manifest.json`).
 5. Pronto! Clique no ícone do **NetoRemote** na barra do navegador para escolher o que quer pular automaticamente.
+
+*(Alternativa: se você baixou o projeto completo em **Code → Download ZIP**, basta selecionar a pasta `extension`.)*
 
 > **Nota sobre anúncios no YouTube:** ao pular um anúncio, o navegador pode exibir uma barra rápida no topo da janela por cerca de 1 segundo. Isso é normal e é o que permite enviar um clique real aceito pelo player do YouTube.
 
@@ -60,9 +62,10 @@ Quer controlar o computador do sofá usando o celular? Essa segunda parte adicio
 - **Comandos de voz com Alexa** (opcional, via Sinric Pro).
 
 ### 1. Instalar o programa no Windows
-1. Na pasta do projeto, dê um duplo clique em `installer\instalar.bat`.
-2. O instalador verifica o que precisa (como o .NET 10 e o Tailscale), prepara o programa e coloca o ícone do **NetoRemote** perto do relógio.
-3. Para atualizar no futuro sem perder suas configurações, basta rodar o `instalar.bat` de novo.
+1. Baixe o projeto completo (botão **Code → Download ZIP**) e extraia a pasta no seu computador.
+2. Dentro da pasta extraída, dê um duplo clique em `installer\instalar.bat`.
+3. O instalador verifica o que precisa (como o .NET 10 e o Tailscale), prepara o programa e coloca o ícone do **NetoRemote** perto do relógio.
+4. Para atualizar no futuro sem perder suas configurações, basta rodar o `instalar.bat` de novo.
 
 ### 2. Configurar o acesso seguro pelo celular (Tailscale — uma única vez)
 O NetoRemote usa o **Tailscale** para criar uma conexão privada e criptografada entre o seu PC e o seu celular, sem abrir portas no roteador.
@@ -74,7 +77,7 @@ O NetoRemote usa o **Tailscale** para criar uma conexão privada e criptografada
 3. No app do Tailscale no celular, ative **VPN On Demand** (se disponível).
 4. Se você ainda não estava conectado no Tailscale quando instalou o NetoRemote, rode `installer\instalar.bat` mais uma vez para finalizar a configuração HTTPS.
 
-> O NetoRemote **nunca** expõe seu PC para a internet pública (nunca usa Tailscale Funnel).
+> O NetoRemote **nunca** expõe seu PC para a internet pública (funciona apenas na sua rede privada do Tailscale).
 
 ### 3. Conectar o celular (atalho na Tela de Início)
 1. Clique com o botão direito no ícone do **NetoRemote** perto do relógio → **Parear celular**.
@@ -83,8 +86,9 @@ O NetoRemote usa o **Tailscale** para criar uma conexão privada e criptografada
 4. Abra o ícone na Tela de Início e digite o **código de 6 dígitos** mostrado no PC. Pronto!
 
 ### 4. Conectar a extensão ao controle remoto (opcional)
-1. Se instalou o programa do Windows, você também pode carregar a pasta de extensão instalada em `%LOCALAPPDATA%\Programs\NetoRemote\extension` (ou continuar usando a pasta `extension` do projeto).
-2. Na janelinha da extensão, ative o modo de **controle remoto**, gere um **código de 6 dígitos** no painel local do NetoRemote e digite na extensão.
+1. Se instalou o programa do Windows, você também pode carregar a pasta de extensão instalada em `%LOCALAPPDATA%\Programs\NetoRemote\extension` (ou continuar usando a pasta da extensão que já carregou).
+2. Na janelinha da extensão, na seção **Controle Remoto (Opcional)**, ligue a chavinha **"Ativar mouse e controle remoto"**.
+3. Gere um **código de 6 dígitos** no painel local do NetoRemote, digite na extensão e clique em **"Parear Extensão"**.
 
 ### 5. Controlar o VLC (opcional)
 1. No VLC, abra **Ferramentas → Preferências** → marque **Todos** (canto inferior esquerdo).
@@ -123,7 +127,7 @@ O NetoRemote usa o **Tailscale** para criar uma conexão privada e criptografada
 - Com o PC desligado, suspenso ou na tela de login do Windows, o controle remoto não funciona.
 - Na tela de bloqueio e nos avisos de permissão de administrador (UAC) do Windows, o sistema bloqueia mouse e teclado remotos por segurança.
 - `Ctrl+Alt+Del` não pode ser enviado remotamente por restrição do Windows.
-- Sites de streaming mudam seus botões com frequência — se algum botão parar de ser detectado, os seletores podem ser ajustados facilmente em `extension/selectors.json`.
+- Sites de streaming mudam seus botões com frequência — se algum botão parar de ser detectado, as regras de detecção podem ser ajustadas facilmente em `extension/selectors.json`.
 
 ---
 
