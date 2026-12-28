@@ -1193,8 +1193,57 @@
   }
 
   document.querySelectorAll('.mod-btn').forEach((btn) => {
+    const mod = btn.dataset.mod;
+    if (mod === 'win') {
+      // Toque rápido abre/fecha o Menu Iniciar; segurar (~450ms) trava como modificador (ex.: Win + E/R/D).
+      let holdTimer = null;
+      let longPressed = false;
+      const clearHoldTimer = () => {
+        if (holdTimer !== null) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      };
+
+      btn.addEventListener('pointerdown', () => {
+        longPressed = false;
+        clearHoldTimer();
+        if (activeMods.has('win')) return;
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          longPressed = true;
+          activeMods.add('win');
+          btn.classList.add('btn-active');
+          if (navigator.vibrate) navigator.vibrate(15);
+        }, 450);
+      });
+      btn.addEventListener('pointerup', clearHoldTimer);
+      btn.addEventListener('pointercancel', clearHoldTimer);
+      btn.addEventListener('pointerleave', clearHoldTimer);
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      btn.addEventListener('click', () => {
+        clearHoldTimer();
+        if (longPressed) {
+          longPressed = false;
+          return;
+        }
+        if (activeMods.has('win')) {
+          activeMods.delete('win');
+          btn.classList.remove('btn-active');
+          return;
+        }
+        if (activeMods.size > 0) {
+          send({ type: 'key_combo', keys: [...activeMods, 'win'] });
+          clearStickyMods();
+        } else {
+          send({ type: 'key_press', key: 'win' });
+        }
+      });
+      return;
+    }
+
     btn.addEventListener('click', () => {
-      const mod = btn.dataset.mod;
       if (activeMods.has(mod)) activeMods.delete(mod);
       else activeMods.add(mod);
       btn.classList.toggle('btn-active', activeMods.has(mod));

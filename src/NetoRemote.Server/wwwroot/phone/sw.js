@@ -1,4 +1,4 @@
-const CACHE_NAME = 'netoremote-pwa-v11';
+const CACHE_NAME = 'netoremote-pwa-v12';
 const SHELL_ASSETS = [
   '/',
   '/index.html',

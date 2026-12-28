@@ -70,14 +70,14 @@ Download the latest version from **[Releases](../../releases/latest)**:
 
 | Package | File | Best for |
 | :--- | :--- | :--- |
-| **Part 1 — Extension Only (ZIP)** | `NetoRemote-Extensao-v1.1.0.zip` | Anyone who just wants automatic ad/intro/credits skipping in Chrome, Brave, or Edge |
+| **Part 1 — Extension Only (ZIP)** | `NetoRemote-Extensao-v1.1.1.zip` | Anyone who just wants automatic ad/intro/credits skipping in Chrome, Brave, or Edge |
 | **Part 2 — Full Project / Windows (ZIP)** | Source / Release ZIP | Anyone who also wants the phone touchpad, keyboard, VLC, and Alexa remote control on Windows 10/11 |
 
 ### Verifying file integrity (SHA-256)
 Every Release includes `SHA256SUMS.txt`. To verify your download in PowerShell:
 
 ```powershell
-Get-FileHash .\NetoRemote-Extensao-v1.1.0.zip -Algorithm SHA256
+Get-FileHash .\NetoRemote-Extensao-v1.1.1.zip -Algorithm SHA256
 ```
 
 Compare the output hash with `SHA256SUMS.txt` on the **[Releases](../../releases/latest)** page.
@@ -98,7 +98,7 @@ Compare the output hash with `SHA256SUMS.txt` on the **[Releases](../../releases
 - Other sites with compatible HTML5 video players (automatic detection of common skip buttons in English and Portuguese).
 
 ### How to install the extension only (Chrome, Brave, or Edge)
-1. Download **`NetoRemote-Extensao-v1.1.0.zip`** from **[Releases](../../releases/latest)** and extract it to a permanent folder (for example, inside *Documents*). **Do not delete or move** that folder after loading it in your browser.
+1. Download **`NetoRemote-Extensao-v1.1.1.zip`** from **[Releases](../../releases/latest)** and extract it to a permanent folder (for example, inside *Documents*). **Do not delete or move** that folder after loading it in your browser.
 2. Open your browser's extensions page:
    - **Chrome:** `chrome://extensions`
    - **Brave:** `brave://extensions`

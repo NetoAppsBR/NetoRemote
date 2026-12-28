@@ -818,9 +818,9 @@ await (async () => {
     assert.equal(elements.remoteDetails.classList.contains('hidden'), false);
   });
 
-  // 23b. Dicionário i18n da extensão tem 100% das chaves em PT-BR e EN + manifest v1.1.0
-  await testAsync('Dicionário i18n tem paridade completa PT-BR/EN e manifest está em v1.1.0', async () => {
-    assert.equal(manifest.version, '1.1.0');
+  // 23b. Dicionário i18n da extensão tem 100% das chaves em PT-BR e EN + manifest v1.1.1
+  await testAsync('Dicionário i18n tem paridade completa PT-BR/EN e manifest está em v1.1.1', async () => {
+    assert.equal(manifest.version, '1.1.1');
     assert.ok(manifest.content_scripts[0].js.includes('i18n.js'));
     const ptKeys = Object.keys(extI18n.STRINGS['pt-BR']).sort();
     const enKeys = Object.keys(extI18n.STRINGS.en).sort();
