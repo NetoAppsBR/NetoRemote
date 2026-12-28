@@ -7,6 +7,7 @@ const STORAGE_TOKEN = 'ext_token';
 const STORAGE_PORT = 'local_port';
 const STORAGE_TABS = 'detected_tabs';
 const STORAGE_AUTOSKIP = 'auto_skip_settings';
+const STORAGE_REMOTE_ENABLED = 'remote_control_enabled';
 const DEFAULT_AUTOSKIP = {
   autoSkipAd: true,
   autoSkipIntro: true,
@@ -15,72 +16,161 @@ const DEFAULT_AUTOSKIP = {
 };
 
 let ws = null;
+let wsGeneration = 0;
+let remoteStateGen = 0;
+let remoteControlEnabled = false;
 let isConnected = false;
 let isAuthed = false;
 let pingInterval = null;
 let tabStates = new Map();
 const adSkipInFlightByTab = new Set();
 
+function resolveRemoteControlEnabled(data) {
+  if (typeof data[STORAGE_REMOTE_ENABLED] === 'boolean') {
+    return data[STORAGE_REMOTE_ENABLED];
+  }
+  // Compatibilidade: usuários já pareados antes da v1.1 continuam com o controle remoto ligado
+  return Boolean(data[STORAGE_TOKEN]);
+}
+
+function clearKeepaliveAlarm() {
+  if (chrome.alarms && typeof chrome.alarms.clear === 'function') {
+    try {
+      chrome.alarms.clear(ALARM_KEEPALIVE);
+    } catch {}
+  }
+}
+
+function ensureKeepaliveAlarm() {
+  if (chrome.alarms && typeof chrome.alarms.create === 'function') {
+    try {
+      chrome.alarms.create(ALARM_KEEPALIVE, { periodInMinutes: 0.5 });
+    } catch {}
+  }
+}
+
+function disconnectWebSocket() {
+  wsGeneration++;
+  clearInterval(pingInterval);
+  pingInterval = null;
+  isConnected = false;
+  isAuthed = false;
+  if (ws) {
+    const oldWs = ws;
+    ws = null;
+    oldWs.onopen = null;
+    oldWs.onmessage = null;
+    oldWs.onclose = null;
+    oldWs.onerror = null;
+    try { oldWs.close(); } catch {}
+  }
+}
+
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.alarms.create(ALARM_KEEPALIVE, { periodInMinutes: 0.5 });
   restoreAndConnect();
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  chrome.alarms.create(ALARM_KEEPALIVE, { periodInMinutes: 0.5 });
   restoreAndConnect();
 });
 
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === ALARM_KEEPALIVE) {
-    if (!ws || ws.readyState !== WebSocket.OPEN) {
-      restoreAndConnect();
-    } else if (isAuthed) {
-      sendWs({ type: 'ping', ts: Date.now() });
-    }
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name !== ALARM_KEEPALIVE) return;
+  const stateGen = remoteStateGen;
+  const data = await chrome.storage.local.get([STORAGE_REMOTE_ENABLED, STORAGE_TOKEN]);
+  if (stateGen !== remoteStateGen) return;
+  const enabled = resolveRemoteControlEnabled(data);
+  remoteControlEnabled = enabled;
+  if (!enabled) {
+    disconnectWebSocket();
+    clearKeepaliveAlarm();
+    return;
+  }
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    restoreAndConnect();
+  } else if (isAuthed) {
+    sendWs({ type: 'ping', ts: Date.now() });
   }
 });
 
 async function restoreAndConnect() {
-  const data = await chrome.storage.local.get([STORAGE_TOKEN, STORAGE_PORT, STORAGE_TABS]);
+  const startStateGen = remoteStateGen;
+  const startWsGen = wsGeneration;
+  const data = await chrome.storage.local.get([STORAGE_TOKEN, STORAGE_PORT, STORAGE_TABS, STORAGE_REMOTE_ENABLED]);
   if (Array.isArray(data[STORAGE_TABS])) {
     for (const item of data[STORAGE_TABS]) {
       if (item && typeof item.tabId === 'number') tabStates.set(item.tabId, item);
     }
   }
+
+  if (startStateGen !== remoteStateGen || startWsGen !== wsGeneration) return;
+
+  const enabled = resolveRemoteControlEnabled(data);
+  // Persiste migração para que um eventual auth_fail não desligue o modo remoto silenciosamente
+  if (typeof data[STORAGE_REMOTE_ENABLED] !== 'boolean' && enabled) {
+    await chrome.storage.local.set({ [STORAGE_REMOTE_ENABLED]: true });
+  }
+
+  // Se o estado mudou enquanto esperava leitura/escrita do storage, respeita o estado mais recente
+  if (startStateGen !== remoteStateGen || startWsGen !== wsGeneration) return;
+
+  remoteControlEnabled = enabled;
+  if (!enabled) {
+    disconnectWebSocket();
+    clearKeepaliveAlarm();
+    return;
+  }
+
+  ensureKeepaliveAlarm();
   if (!data[STORAGE_TOKEN]) return;
   connectWebSocket(data[STORAGE_TOKEN], data[STORAGE_PORT] || DEFAULT_PORT);
 }
 
 function connectWebSocket(token, port) {
+  if (!remoteControlEnabled) return;
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
 
+  const gen = ++wsGeneration;
+  let socket;
   try {
-    ws = new WebSocket(`ws://127.0.0.1:${port}/ws/extension`);
+    socket = new WebSocket(`ws://127.0.0.1:${port}/ws/extension`);
   } catch {
     isConnected = false;
     isAuthed = false;
     return;
   }
 
-  ws.onopen = () => {
+  ws = socket;
+
+  socket.onopen = () => {
+    if (!remoteControlEnabled || gen !== wsGeneration || ws !== socket) {
+      try { socket.close(); } catch {}
+      return;
+    }
     isConnected = true;
     // Token SEMPRE na primeira mensagem, nunca na URL
-    ws.send(JSON.stringify({ type: 'ext_auth', token }));
+    socket.send(JSON.stringify({ type: 'ext_auth', token }));
 
     clearInterval(pingInterval);
     pingInterval = setInterval(() => {
-      if (ws && ws.readyState === WebSocket.OPEN && isAuthed) {
+      if (!remoteControlEnabled || gen !== wsGeneration) {
+        clearInterval(pingInterval);
+        pingInterval = null;
+        return;
+      }
+      if (ws === socket && socket.readyState === WebSocket.OPEN && isAuthed) {
         sendWs({ type: 'ping', ts: Date.now() });
       }
     }, 20000);
   };
 
-  ws.onmessage = async (ev) => {
+  socket.onmessage = async (ev) => {
+    if (!remoteControlEnabled || gen !== wsGeneration || ws !== socket) return;
     let msg;
     try { msg = JSON.parse(ev.data); } catch { return; }
 
     if (msg.type === 'auth_ok') {
+      if (!remoteControlEnabled || gen !== wsGeneration) return;
       isAuthed = true;
       await refreshAllSupportedTabs();
       pushTabsToServer();
@@ -90,7 +180,7 @@ function connectWebSocket(token, port) {
     if (msg.type === 'auth_fail') {
       isAuthed = false;
       await chrome.storage.local.remove(STORAGE_TOKEN);
-      try { ws.close(); } catch {}
+      if (ws === socket) disconnectWebSocket();
       return;
     }
 
@@ -102,6 +192,7 @@ function connectWebSocket(token, port) {
 
     if (msg.type === 'command' && msg.requestId) {
       const result = await handleServerCommand(msg.tabId, msg.action);
+      if (!remoteControlEnabled || gen !== wsGeneration) return;
       sendWs({
         type: 'command_result',
         requestId: msg.requestId,
@@ -114,21 +205,26 @@ function connectWebSocket(token, port) {
     }
   };
 
-  ws.onclose = () => {
-    isConnected = false;
-    isAuthed = false;
-    clearInterval(pingInterval);
-    ws = null;
+  socket.onclose = () => {
+    if (ws === socket) {
+      ws = null;
+      isConnected = false;
+      isAuthed = false;
+      clearInterval(pingInterval);
+      pingInterval = null;
+    }
   };
 
-  ws.onerror = () => {
-    isConnected = false;
-    isAuthed = false;
+  socket.onerror = () => {
+    if (ws === socket) {
+      isConnected = false;
+      isAuthed = false;
+    }
   };
 }
 
 function sendWs(obj) {
-  if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+  if (!remoteControlEnabled || !ws || ws.readyState !== WebSocket.OPEN) return false;
   try {
     ws.send(JSON.stringify(obj));
     return true;
@@ -142,7 +238,7 @@ async function persistTabs() {
 }
 
 function pushTabsToServer() {
-  if (!isAuthed) return;
+  if (!remoteControlEnabled || !isAuthed) return;
   sendWs({ type: 'tabs_update', tabs: Array.from(tabStates.values()) });
 }
 
@@ -379,14 +475,81 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === 'popup_status') {
-    chrome.storage.local.get([STORAGE_TOKEN, STORAGE_PORT, STORAGE_AUTOSKIP]).then((d) => {
+    const startStateGen = remoteStateGen;
+    chrome.storage.local.get([STORAGE_TOKEN, STORAGE_PORT, STORAGE_AUTOSKIP, STORAGE_REMOTE_ENABLED]).then(async (d) => {
+      let enabled = resolveRemoteControlEnabled(d);
+      if (startStateGen === remoteStateGen) {
+        if (typeof d[STORAGE_REMOTE_ENABLED] !== 'boolean' && enabled) {
+          await chrome.storage.local.set({ [STORAGE_REMOTE_ENABLED]: true });
+        }
+        if (startStateGen === remoteStateGen) {
+          remoteControlEnabled = enabled;
+        } else {
+          enabled = remoteControlEnabled;
+        }
+      } else {
+        enabled = remoteControlEnabled;
+      }
       sendResponse({
+        remoteControlEnabled: enabled,
         paired: !!d[STORAGE_TOKEN],
-        connected: isConnected && isAuthed,
+        connected: enabled && isConnected && isAuthed,
         port: d[STORAGE_PORT] || DEFAULT_PORT,
         tabs: Array.from(tabStates.values()),
         autoSkip: { ...DEFAULT_AUTOSKIP, ...(d[STORAGE_AUTOSKIP] || {}) }
       });
+    });
+    return true;
+  }
+
+  if (msg.type === 'popup_set_remote_control') {
+    const enabled = !!msg.enabled;
+    const myGen = ++remoteStateGen;
+    remoteControlEnabled = enabled;
+    if (!enabled) {
+      disconnectWebSocket();
+      clearKeepaliveAlarm();
+    }
+    chrome.storage.local.set({ [STORAGE_REMOTE_ENABLED]: enabled }).then(async () => {
+      if (myGen !== remoteStateGen) {
+        sendResponse({
+          ok: true,
+          remoteControlEnabled,
+          paired: false,
+          connected: remoteControlEnabled && isConnected && isAuthed
+        });
+        return;
+      }
+      if (enabled) {
+        ensureKeepaliveAlarm();
+        const d = await chrome.storage.local.get([STORAGE_TOKEN, STORAGE_PORT]);
+        if (myGen !== remoteStateGen || !remoteControlEnabled) {
+          sendResponse({
+            ok: true,
+            remoteControlEnabled,
+            paired: !!d[STORAGE_TOKEN],
+            connected: remoteControlEnabled && isConnected && isAuthed
+          });
+          return;
+        }
+        if (d[STORAGE_TOKEN]) {
+          connectWebSocket(d[STORAGE_TOKEN], d[STORAGE_PORT] || DEFAULT_PORT);
+        }
+        sendResponse({
+          ok: true,
+          remoteControlEnabled: true,
+          paired: !!d[STORAGE_TOKEN],
+          connected: isConnected && isAuthed
+        });
+      } else {
+        const d = await chrome.storage.local.get([STORAGE_TOKEN]);
+        sendResponse({
+          ok: true,
+          remoteControlEnabled: false,
+          paired: !!d[STORAGE_TOKEN],
+          connected: false
+        });
+      }
     });
     return true;
   }
@@ -404,6 +567,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'popup_pair') {
     const port = msg.port || DEFAULT_PORT;
+    const pairStartGen = remoteStateGen;
     fetch(`http://127.0.0.1:${port}/api/extension/pair`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -411,11 +575,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     })
       .then((r) => r.json().then((body) => ({ ok: r.ok, body })))
       .then(async ({ ok, body }) => {
+        if (pairStartGen !== remoteStateGen && !remoteControlEnabled) {
+          sendResponse({ ok: false, error: 'Controle remoto foi desligado durante o pareamento.' });
+          return;
+        }
         if (!ok || !body.token) {
           sendResponse({ ok: false, error: body.error || 'Código inválido.' });
           return;
         }
-        await chrome.storage.local.set({ [STORAGE_TOKEN]: body.token, [STORAGE_PORT]: port });
+        const myGen = ++remoteStateGen;
+        remoteControlEnabled = true;
+        await chrome.storage.local.set({
+          [STORAGE_TOKEN]: body.token,
+          [STORAGE_PORT]: port,
+          [STORAGE_REMOTE_ENABLED]: true
+        });
+        if (myGen !== remoteStateGen || !remoteControlEnabled) {
+          sendResponse({ ok: false, error: 'Controle remoto foi desligado durante o pareamento.' });
+          return;
+        }
+        ensureKeepaliveAlarm();
+        disconnectWebSocket();
         connectWebSocket(body.token, port);
         sendResponse({ ok: true });
       })
@@ -424,5 +604,4 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 });
 
-chrome.alarms.create(ALARM_KEEPALIVE, { periodInMinutes: 0.5 });
 restoreAndConnect();

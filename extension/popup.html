@@ -8,12 +8,14 @@
     h1 { font-size: 20px; margin: 0 0 8px; }
     h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin: 12px 0 8px; }
     .status { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 600; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; flex-shrink: 0; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
     .dot.ok { background: #22c55e; }
+    .dot.warn { background: #ef4444; }
     input[type="text"] { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #151a24; color: #f8fafc; font-size: 16px; margin-bottom: 8px; text-align: center; letter-spacing: 4px; }
     button { width: 100%; min-height: 38px; border-radius: 8px; border: none; background: #1d4ed8; color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer; }
     button.link-btn { background: transparent; color: #94a3b8; min-height: 28px; font-size: 12px; font-weight: 500; text-decoration: underline; margin-top: 6px; }
     .msg { color: #cbd5e1; font-size: 13px; margin-top: 6px; }
+    .note-box { margin: 8px 0 10px; padding: 8px 10px; border-radius: 8px; background: #151a24; border: 1px solid #1e293b; color: #cbd5e1; font-size: 12px; line-height: 1.4; }
     .section { margin-top: 10px; padding-top: 10px; border-top: 1px solid #1e293b; }
     .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; cursor: pointer; }
     .toggle-text { display: flex; flex-direction: column; }
@@ -31,7 +33,7 @@
 </head>
 <body>
   <h1>NetoRemote</h1>
-  <div class="status"><span id="dot" class="dot"></span><span id="statusText">Verificando...</span></div>
+  <div class="status"><span id="dot" class="dot ok"></span><span id="statusText">Pulo automático ativo</span></div>
 
   <div class="section">
     <h2>Pulo Automático</h2>
@@ -81,12 +83,32 @@
     </label>
   </div>
 
-  <div id="pairSection" class="section">
-    <input id="codeInput" type="text" maxlength="6" placeholder="Código 6 dígitos">
-    <button id="pairBtn" type="button">Parear Extensão</button>
-    <div id="pairMsg" class="msg">Gere o código no painel local do NetoRemote.</div>
+  <div class="section">
+    <h2>Controle Remoto (Opcional)</h2>
+
+    <label class="toggle-row">
+      <span class="toggle-text">
+        <span class="toggle-title">Ativar mouse e controle remoto</span>
+        <span class="toggle-sub">Conecta com o app NetoRemote no Windows</span>
+      </span>
+      <span class="switch">
+        <input id="optRemoteControl" type="checkbox">
+        <span class="slider"></span>
+      </span>
+    </label>
+
+    <div id="remoteDetails" class="hidden">
+      <div class="note-box">
+        Requer o aplicativo <strong>NetoRemote no Windows</strong> (Parte 2) instalado e aberto perto do relógio.
+      </div>
+      <div id="pairSection">
+        <input id="codeInput" type="text" maxlength="6" placeholder="Código 6 dígitos">
+        <button id="pairBtn" type="button">Parear Extensão</button>
+        <div id="pairMsg" class="msg">Gere o código no painel local do NetoRemote.</div>
+      </div>
+      <button id="showRepairBtn" type="button" class="link-btn hidden">Reparear extensão com novo código</button>
+    </div>
   </div>
-  <button id="showRepairBtn" type="button" class="link-btn hidden">Reparear extensão com novo código</button>
 
   <div class="tabs" id="tabsBox">Nenhuma aba de vídeo detectada.</div>
   <script src="popup.js"></script>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -364,4 +365,515 @@ test('Contagem segura sumiço temporário do botão (wake_and_wait) e executa ao
   assert.equal(ctrl.tickCountdown(false, href2, 13000).type, 'hide_countdown');
 });
 
-console.log(`\nTotal de testes da extensão: ${passed}/${passed} APROVADOS`);
+// =========================================================================
+// Suíte de testes do background.js e popup.js (Modo 2 Partes / Opcional)
+// =========================================================================
+
+const backgroundSource = fs.readFileSync(path.join(extDir, 'background.js'), 'utf8');
+const popupSource = fs.readFileSync(path.join(extDir, 'popup.js'), 'utf8');
+const popupHtmlSource = fs.readFileSync(path.join(extDir, 'popup.html'), 'utf8');
+
+function flushMicrotasks(ticks = 6) {
+  let p = Promise.resolve();
+  for (let i = 0; i < ticks; i++) p = p.then(() => {});
+  return p;
+}
+
+function createBackgroundHarness({
+  initialStorage = {},
+  fetchImpl = null,
+  sendMessageTabImpl = null,
+  onStorageGet = null,
+  onStorageSet = null
+} = {}) {
+  const storage = { ...initialStorage };
+  const alarmCreated = [];
+  const alarmCleared = [];
+  const wsInstances = [];
+  const debuggerCalls = [];
+  const clearedIntervals = [];
+  const listeners = { onInstalled: [], onStartup: [], onAlarm: [], onMessage: [], onRemoved: [] };
+
+  class MockWebSocket {
+    static CONNECTING = 0;
+    static OPEN = 1;
+    static CLOSING = 2;
+    static CLOSED = 3;
+    constructor(url) {
+      this.url = url;
+      this.readyState = MockWebSocket.CONNECTING;
+      this.sent = [];
+      this.closed = false;
+      this.onopen = null;
+      this.onmessage = null;
+      this.onclose = null;
+      this.onerror = null;
+      wsInstances.push(this);
+    }
+    send(data) {
+      this.sent.push(JSON.parse(data));
+    }
+    close() {
+      this.closed = true;
+      this.readyState = MockWebSocket.CLOSED;
+      if (this.onclose) this.onclose();
+    }
+    triggerOpen() {
+      this.readyState = MockWebSocket.OPEN;
+      if (this.onopen) this.onopen();
+    }
+    triggerMessage(obj) {
+      if (this.onmessage) return this.onmessage({ data: JSON.stringify(obj) });
+    }
+  }
+
+  const chromeMock = {
+    storage: {
+      local: {
+        async get(keys) {
+          if (onStorageGet) await onStorageGet(keys);
+          const out = {};
+          const list = Array.isArray(keys) ? keys : [keys];
+          for (const k of list) {
+            if (Object.prototype.hasOwnProperty.call(storage, k)) out[k] = storage[k];
+          }
+          return out;
+        },
+        async set(obj) {
+          if (onStorageSet) await onStorageSet(obj);
+          Object.assign(storage, obj);
+        },
+        async remove(key) {
+          delete storage[key];
+        }
+      }
+    },
+    alarms: {
+      create(name, info) { alarmCreated.push({ name, info }); },
+      clear(name) { alarmCleared.push(name); },
+      onAlarm: { addListener(fn) { listeners.onAlarm.push(fn); } }
+    },
+    runtime: {
+      onInstalled: { addListener(fn) { listeners.onInstalled.push(fn); } },
+      onStartup: { addListener(fn) { listeners.onStartup.push(fn); } },
+      onMessage: { addListener(fn) { listeners.onMessage.push(fn); } }
+    },
+    tabs: {
+      onRemoved: { addListener(fn) { listeners.onRemoved.push(fn); } },
+      async query() { return []; },
+      async get(id) { return { id, windowId: 1, active: true }; },
+      async update() {},
+      async sendMessage(tabId, msg, opts) {
+        if (sendMessageTabImpl) return sendMessageTabImpl(tabId, msg, opts);
+        return null;
+      }
+    },
+    windows: { async update() {} },
+    webNavigation: { async getAllFrames() { return []; } },
+    debugger: {
+      async attach(target, version) { debuggerCalls.push({ op: 'attach', target, version }); },
+      async sendCommand(target, method, params) { debuggerCalls.push({ op: 'cmd', target, method, params }); },
+      async detach(target) { debuggerCalls.push({ op: 'detach', target }); }
+    }
+  };
+
+  const timers = [];
+  const context = vm.createContext({
+    chrome: chromeMock,
+    WebSocket: MockWebSocket,
+    fetch: fetchImpl || (async () => ({ ok: false, json: async () => ({ error: 'not mocked' }) })),
+    setInterval(fn) { const id = timers.length + 1; timers.push(id); return id; },
+    clearInterval(id) { if (id) clearedIntervals.push(id); },
+    setTimeout(fn) { fn(); return 0; },
+    clearTimeout() {},
+    Date,
+    Map,
+    Set,
+    Array,
+    Promise,
+    JSON,
+    String,
+    Boolean,
+    console
+  });
+
+  vm.runInContext(backgroundSource, context, { filename: 'background.js' });
+
+  function sendRuntimeMessage(msg, sender = {}) {
+    return new Promise((resolve) => {
+      let resolved = false;
+      const done = (res) => { if (!resolved) { resolved = true; resolve(res); } };
+      for (const fn of listeners.onMessage) {
+        const ret = fn(msg, sender, done);
+        if (ret !== true && !resolved) done(undefined);
+      }
+    });
+  }
+
+  return { storage, alarmCreated, alarmCleared, wsInstances, debuggerCalls, clearedIntervals, listeners, sendRuntimeMessage };
+}
+
+async function testAsync(name, fn) {
+  await fn();
+  passed++;
+  console.log(`PASSOU: ${name}`);
+}
+
+await (async () => {
+  // 13. Instalação limpa: controle remoto desligado por padrão, sem WS e sem alarme
+  await testAsync('Instalação limpa inicia com controle remoto desligado, 0 WS e 0 alarmes', async () => {
+    const h = createBackgroundHarness();
+    await flushMicrotasks();
+
+    assert.equal(h.wsInstances.length, 0);
+    assert.equal(h.alarmCreated.length, 0);
+    assert.ok(h.alarmCleared.includes('netoremote_keepalive'));
+
+    const status = await h.sendRuntimeMessage({ type: 'popup_status' });
+    assert.equal(status.remoteControlEnabled, false);
+    assert.equal(status.paired, false);
+    assert.equal(status.connected, false);
+  });
+
+  // 14. Alarme disparado com controle desligado (mesmo com token salvo) limpa alarme e não abre WS
+  await testAsync('Alarme keepalive com controle desligado não conecta e limpa alarme', async () => {
+    const h = createBackgroundHarness({
+      initialStorage: { ext_token: 'tok-salvo', remote_control_enabled: false }
+    });
+    await flushMicrotasks();
+    h.alarmCleared.length = 0;
+
+    for (const fn of h.listeners.onAlarm) {
+      await fn({ name: 'netoremote_keepalive' });
+    }
+    await flushMicrotasks();
+
+    assert.equal(h.wsInstances.length, 0);
+    assert.equal(h.alarmCreated.length, 0);
+    assert.ok(h.alarmCleared.includes('netoremote_keepalive'));
+  });
+
+  // 15. Migração automática de usuário já pareado (sem remote_control_enabled salvo)
+  await testAsync('Usuário já pareado mantém controle remoto ligado automaticamente e conecta', async () => {
+    const h = createBackgroundHarness({ initialStorage: { ext_token: 'tok-neto-123' } });
+    await flushMicrotasks();
+
+    assert.equal(h.storage.remote_control_enabled, true);
+    assert.equal(h.alarmCreated.length, 1);
+    assert.equal(h.wsInstances.length, 1);
+
+    h.wsInstances[0].triggerOpen();
+    assert.deepEqual(h.wsInstances[0].sent[0], { type: 'ext_auth', token: 'tok-neto-123' });
+
+    await h.wsInstances[0].triggerMessage({ type: 'auth_ok' });
+    const status = await h.sendRuntimeMessage({ type: 'popup_status' });
+    assert.equal(status.remoteControlEnabled, true);
+    assert.equal(status.paired, true);
+    assert.equal(status.connected, true);
+  });
+
+  // 16 e 17. Desligar e religar chavinha preserva ext_token e reconecta sem novo pareamento
+  await testAsync('Desligar chavinha fecha WS preservando token; religar reconecta automaticamente', async () => {
+    const h = createBackgroundHarness({
+      initialStorage: { ext_token: 'tok-preservado', remote_control_enabled: true }
+    });
+    await flushMicrotasks();
+    const ws1 = h.wsInstances[0];
+    ws1.triggerOpen();
+    await ws1.triggerMessage({ type: 'auth_ok' });
+
+    // Desliga
+    const offRes = await h.sendRuntimeMessage({ type: 'popup_set_remote_control', enabled: false });
+    assert.equal(offRes.ok, true);
+    assert.equal(offRes.remoteControlEnabled, false);
+    assert.equal(offRes.paired, true);
+    assert.equal(ws1.closed, true);
+    assert.ok(h.clearedIntervals.length > 0);
+    assert.equal(h.storage.ext_token, 'tok-preservado');
+    assert.ok(h.alarmCleared.includes('netoremote_keepalive'));
+
+    // tab_state com controle desligado não envia nada no WS
+    const sentCountBefore = ws1.sent.length;
+    await h.sendRuntimeMessage(
+      { type: 'tab_state', snapshot: { site: 'youtube', playing: true, hasVideo: true, title: 'Video' } },
+      { tab: { id: 10, windowId: 1, active: true, title: 'Video' }, frameId: 0 }
+    );
+    assert.equal(ws1.sent.length, sentCountBefore);
+
+    // Religa -> reconecta usando o token preservado
+    const onRes = await h.sendRuntimeMessage({ type: 'popup_set_remote_control', enabled: true });
+    assert.equal(onRes.ok, true);
+    assert.equal(onRes.remoteControlEnabled, true);
+    assert.equal(h.wsInstances.length, 2);
+    h.wsInstances[1].triggerOpen();
+    assert.deepEqual(h.wsInstances[1].sent[0], { type: 'ext_auth', token: 'tok-preservado' });
+  });
+
+  // 18. Ligar chavinha sem token salvo não abre WS e informa falta parear
+  await testAsync('Ligar chavinha sem token salvo não abre WS e mantém estado pronto para parear', async () => {
+    const h = createBackgroundHarness();
+    await flushMicrotasks();
+
+    const res = await h.sendRuntimeMessage({ type: 'popup_set_remote_control', enabled: true });
+    assert.equal(res.ok, true);
+    assert.equal(res.remoteControlEnabled, true);
+    assert.equal(res.paired, false);
+    assert.equal(h.wsInstances.length, 0);
+  });
+
+  // 19. Race condition em CONNECTING: desligar antes do onopen fecha sem mandar ext_auth
+  await testAsync('Desligar durante CONNECTING fecha socket sem enviar ext_auth e bloqueia comandos', async () => {
+    const h = createBackgroundHarness({
+      initialStorage: { ext_token: 'tok-race', remote_control_enabled: true }
+    });
+    await flushMicrotasks();
+    const ws1 = h.wsInstances[0];
+    assert.equal(ws1.readyState, 0); // CONNECTING
+
+    await h.sendRuntimeMessage({ type: 'popup_set_remote_control', enabled: false });
+    assert.equal(ws1.closed, true);
+    // Mesmo se um onopen ou command tardio fosse disparado, não deve mandar ext_auth nem command_result
+    ws1.triggerOpen();
+    await ws1.triggerMessage({ type: 'command', requestId: 'r1', tabId: 1, action: 'play' });
+    assert.equal(ws1.sent.length, 0);
+  });
+
+  // 20. auth_fail remove ext_token mas mantém remote_control_enabled = true
+  await testAsync('auth_fail remove token expirado mas mantém chavinha de controle remoto ligada', async () => {
+    const h = createBackgroundHarness({ initialStorage: { ext_token: 'tok-invalido' } });
+    await flushMicrotasks();
+    const ws1 = h.wsInstances[0];
+    ws1.triggerOpen();
+    await ws1.triggerMessage({ type: 'auth_fail' });
+
+    assert.equal(h.storage.ext_token, undefined);
+    assert.equal(h.storage.remote_control_enabled, true);
+    assert.equal(ws1.closed, true);
+  });
+
+  // 21. Parte 1 (auto_skip_ad) funciona 100% com controle remoto desligado
+  await testAsync('Pulo automático de anúncio (Parte 1) funciona com controle remoto desligado', async () => {
+    let checks = 0;
+    const h = createBackgroundHarness({
+      sendMessageTabImpl: async (_tabId, msg) => {
+        if (msg.action === 'get_skip_ad_rect') {
+          checks++;
+          if (checks <= 2) return { ok: true, visible: true, rect: { x: 850, y: 510 } };
+          return { ok: false, visible: false };
+        }
+        return null;
+      }
+    });
+    await flushMicrotasks();
+
+    const res = await h.sendRuntimeMessage({ type: 'auto_skip_ad' }, { tab: { id: 7 } });
+    assert.equal(res.ok, true);
+    assert.equal(h.wsInstances.length, 0);
+    assert.ok(h.debuggerCalls.some((c) => c.op === 'attach'));
+    assert.ok(h.debuggerCalls.some((c) => c.op === 'cmd' && c.method === 'Input.dispatchMouseEvent'));
+    assert.ok(h.debuggerCalls.some((c) => c.op === 'detach'));
+  });
+
+  // 22. popup_pair salva token + remote_control_enabled = true e conecta
+  await testAsync('Pareamento ativa controle remoto, salva token e abre WebSocket', async () => {
+    const h = createBackgroundHarness({
+      fetchImpl: async () => ({ ok: true, json: async () => ({ token: 'tok-novo' }) })
+    });
+    await flushMicrotasks();
+
+    const res = await h.sendRuntimeMessage({ type: 'popup_pair', code: '123456', browserName: 'Brave' });
+    assert.equal(res.ok, true);
+    assert.equal(h.storage.ext_token, 'tok-novo');
+    assert.equal(h.storage.remote_control_enabled, true);
+    assert.equal(h.wsInstances.length, 1);
+  });
+
+  // 23. popup.html e popup.js renderizam os 4 estados corretamente sem flash vermelho
+  await testAsync('Popup inicia sem flash vermelho e alterna corretamente os 4 estados visuais', async () => {
+    // Verifica que o HTML inicial já vem seguro (dot ok e remoteDetails hidden)
+    assert.ok(popupHtmlSource.includes('id="dot" class="dot ok"'));
+    assert.ok(popupHtmlSource.includes('id="remoteDetails" class="hidden"'));
+
+    const makeEl = (id, initClasses = []) => {
+      const classes = new Set(initClasses);
+      const listeners = {};
+      return {
+        id,
+        checked: false,
+        value: '',
+        textContent: '',
+        className: initClasses.join(' '),
+        classList: {
+          add(c) { classes.add(c); },
+          remove(c) { classes.delete(c); },
+          contains(c) { return classes.has(c); }
+        },
+        addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
+        trigger(ev) { for (const fn of listeners[ev] || []) fn(); }
+      };
+    };
+
+    const elements = {
+      dot: makeEl('dot', ['dot', 'ok']),
+      statusText: makeEl('statusText'),
+      remoteDetails: makeEl('remoteDetails', ['hidden']),
+      pairSection: makeEl('pairSection'),
+      showRepairBtn: makeEl('showRepairBtn', ['hidden']),
+      pairMsg: makeEl('pairMsg'),
+      tabsBox: makeEl('tabsBox'),
+      codeInput: makeEl('codeInput'),
+      optSkipAd: makeEl('optSkipAd'),
+      optSkipIntro: makeEl('optSkipIntro'),
+      optNextEpisode: makeEl('optNextEpisode'),
+      optStillWatching: makeEl('optStillWatching'),
+      optRemoteControl: makeEl('optRemoteControl'),
+      pairBtn: makeEl('pairBtn')
+    };
+
+    let currentStatus = {
+      remoteControlEnabled: false,
+      paired: false,
+      connected: false,
+      tabs: [],
+      autoSkip: { autoSkipAd: true, autoSkipIntro: true, autoNextEpisode: true, autoStillWatching: true }
+    };
+
+    const ctx = vm.createContext({
+      document: { getElementById: (id) => elements[id] },
+      navigator: { userAgent: 'Chrome', brave: {} },
+      chrome: {
+        runtime: {
+          lastError: null,
+          sendMessage(msg, cb) {
+            if (msg.type === 'popup_status' && cb) cb(currentStatus);
+            if (msg.type === 'popup_set_remote_control' && cb) {
+              currentStatus = { ...currentStatus, remoteControlEnabled: !!msg.enabled };
+              cb({ ok: true, ...currentStatus });
+            }
+          }
+        }
+      },
+      setTimeout() { return 1; },
+      clearTimeout() {}
+    });
+
+    vm.runInContext(popupSource, ctx, { filename: 'popup.js' });
+
+    // Estado 1: Desligado (Parte 1 pura)
+    assert.equal(elements.dot.className, 'dot ok');
+    assert.equal(elements.statusText.textContent, 'Pulo automático ativo');
+    assert.equal(elements.remoteDetails.classList.contains('hidden'), true);
+    assert.equal(elements.optRemoteControl.checked, false);
+
+    // Estado 2: Ligado, sem parear
+    elements.optRemoteControl.checked = true;
+    elements.optRemoteControl.trigger('change');
+    assert.equal(elements.dot.className, 'dot warn');
+    assert.equal(elements.statusText.textContent, 'Controle remoto: falta parear');
+    assert.equal(elements.remoteDetails.classList.contains('hidden'), false);
+    assert.equal(elements.pairSection.classList.contains('hidden'), false);
+
+    // Estado 3: Ligado, pareado, aguardando PC
+    currentStatus = { ...currentStatus, remoteControlEnabled: true, paired: true, connected: false };
+    elements.optRemoteControl.trigger('change');
+    assert.equal(elements.dot.className, 'dot warn');
+    assert.equal(elements.statusText.textContent, 'Pareado (aguardando aplicativo no PC)');
+    assert.equal(elements.pairSection.classList.contains('hidden'), true);
+    assert.equal(elements.showRepairBtn.classList.contains('hidden'), false);
+
+    // Estado 4: Ligado e conectado
+    currentStatus = { ...currentStatus, remoteControlEnabled: true, paired: true, connected: true };
+    elements.optRemoteControl.trigger('change');
+    assert.equal(elements.dot.className, 'dot ok');
+    assert.equal(elements.statusText.textContent, 'Conectado ao NetoRemote');
+    assert.equal(elements.remoteDetails.classList.contains('hidden'), false);
+  });
+
+  // 24. Corrida restoreAndConnect() pendente + usuário clica para LIGAR
+  await testAsync('Corrida restoreAndConnect pendente + ligar chavinha não sobrescreve para desligado', async () => {
+    let releaseFirstGet;
+    let getCount = 0;
+    const h = createBackgroundHarness({
+      initialStorage: { ext_token: 'tok-corrida', remote_control_enabled: false },
+      onStorageGet: () => {
+        getCount++;
+        if (getCount === 1) return new Promise((r) => { releaseFirstGet = r; });
+      }
+    });
+    // Boot está pausado esperando o primeiro storage.get (que vai retornar false)
+    const onPromise = h.sendRuntimeMessage({ type: 'popup_set_remote_control', enabled: true });
+    await flushMicrotasks();
+    // Libera o restoreAndConnect antigo agora
+    releaseFirstGet();
+    const res = await onPromise;
+    await flushMicrotasks();
+
+    assert.equal(res.remoteControlEnabled, true);
+    assert.equal(h.storage.remote_control_enabled, true);
+    assert.equal(h.wsInstances.length, 1);
+  });
+
+  // 25. Alternância rápida ON -> OFF não recria alarme nem abre WS após desligar
+  await testAsync('Alternância rápida ON -> OFF não recria alarme nem abre WS', async () => {
+    let releaseFirstSet;
+    let setCount = 0;
+    const h = createBackgroundHarness({
+      initialStorage: { ext_token: 'tok-rapido', remote_control_enabled: false },
+      onStorageSet: () => {
+        setCount++;
+        if (setCount === 1) return new Promise((r) => { releaseFirstSet = r; });
+      }
+    });
+    await flushMicrotasks();
+    h.alarmCreated.length = 0;
+
+    const pOn = h.sendRuntimeMessage({ type: 'popup_set_remote_control', enabled: true });
+    const pOff = h.sendRuntimeMessage({ type: 'popup_set_remote_control', enabled: false });
+    releaseFirstSet();
+    await Promise.all([pOn, pOff]);
+    await flushMicrotasks();
+
+    assert.equal(h.wsInstances.length, 0);
+    assert.equal(h.alarmCreated.length, 0);
+  });
+
+  // 26. popup_pair: desligar durante fetch cancela ativação; reparear estando aberto troca o socket
+  await testAsync('Pareamento cancelado ao desligar durante fetch e repareamento limpa socket antigo', async () => {
+    let releaseFetch;
+    const h1 = createBackgroundHarness({
+      initialStorage: { remote_control_enabled: true },
+      fetchImpl: () => new Promise((r) => {
+        releaseFetch = () => r({ ok: true, json: async () => ({ token: 'tok-tardio' }) });
+      })
+    });
+    await flushMicrotasks();
+
+    const pairPromise = h1.sendRuntimeMessage({ type: 'popup_pair', code: '123456', browserName: 'Brave' });
+    await h1.sendRuntimeMessage({ type: 'popup_set_remote_control', enabled: false });
+    releaseFetch();
+    const pairRes = await pairPromise;
+    await flushMicrotasks();
+
+    assert.equal(pairRes.ok, false);
+    assert.equal(h1.storage.remote_control_enabled, false);
+    assert.equal(h1.wsInstances.length, 0);
+
+    // Repareamento estando conectado fecha socket antigo e abre novo com token novo
+    const h2 = createBackgroundHarness({
+      initialStorage: { ext_token: 'tok-antigo', remote_control_enabled: true },
+      fetchImpl: async () => ({ ok: true, json: async () => ({ token: 'tok-repareado' }) })
+    });
+    await flushMicrotasks();
+    const oldWs = h2.wsInstances[0];
+    oldWs.triggerOpen();
+
+    const repairRes = await h2.sendRuntimeMessage({ type: 'popup_pair', code: '654321', browserName: 'Brave' });
+    assert.equal(repairRes.ok, true);
+    assert.equal(oldWs.closed, true);
+    assert.equal(h2.wsInstances.length, 2);
+    h2.wsInstances[1].triggerOpen();
+    assert.deepEqual(h2.wsInstances[1].sent[0], { type: 'ext_auth', token: 'tok-repareado' });
+  });
+
+  console.log(`\nTotal de testes da extensão: ${passed}/${passed} APROVADOS`);
+})();
