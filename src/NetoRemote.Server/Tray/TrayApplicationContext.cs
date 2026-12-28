@@ -45,7 +45,7 @@ public sealed class TrayApplicationContext : ApplicationContext
 
         menu.Items.Add("Ver logs", null, (_, _) => _onOpenLogs());
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Reiniciar", null, (_, _) => _onRestart());
+        menu.Items.Add("Reiniciar", null, (_, _) => RestartApp());
         menu.Items.Add("Sair", null, (_, _) => ExitApp());
 
         _notifyIcon = new NotifyIcon
@@ -65,6 +65,13 @@ public sealed class TrayApplicationContext : ApplicationContext
             _notifyIcon.ShowBalloonTip(4000, title, message, icon);
         }
         catch { }
+    }
+
+    private void RestartApp()
+    {
+        _notifyIcon.Visible = false;
+        _notifyIcon.Dispose();
+        _onRestart();
     }
 
     private void ExitApp()

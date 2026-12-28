@@ -85,6 +85,7 @@ try {
     $wshShell     = New-Object -ComObject WScript.Shell
     $shortcut     = $wshShell.CreateShortcut($shortcutPath)
     $shortcut.TargetPath       = $exePath
+    $shortcut.Arguments        = '--open-panel'
     $shortcut.WorkingDirectory = $InstallDir
     $shortcut.Description      = 'NetoRemote - Mouse e controle remoto local'
     if (Test-Path $icoPath) {

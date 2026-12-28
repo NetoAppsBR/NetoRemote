@@ -23,14 +23,36 @@ internal static class Program
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "NetoRemote");
 
+    private const string SingleInstanceMutexName = "Local\\NetoRemote_SingleInstance";
+    private const string OpenPanelEventName = "Local\\NetoRemote_OpenPanel";
+
     private static readonly string LogsDir = Path.Combine(DataDir, "logs");
 
     [STAThread]
     private static void Main(string[] args)
     {
-        using var singleInstance = new Mutex(true, "Local\\NetoRemote_SingleInstance", out var createdNew);
+        using var singleInstance = new Mutex(true, SingleInstanceMutexName, out var createdNew);
         if (!createdNew)
+        {
+            try
+            {
+                using var existingEvent = EventWaitHandle.OpenExisting(OpenPanelEventName);
+                existingEvent.Set();
+            }
+            catch { }
             return;
+        }
+
+        var mutexReleased = false;
+        void ReleaseSingleInstanceMutex()
+        {
+            if (mutexReleased) return;
+            mutexReleased = true;
+            try { singleInstance.ReleaseMutex(); } catch { }
+            try { singleInstance.Dispose(); } catch { }
+        }
+
+        var openPanelOnStart = args.Any(a => string.Equals(a, "--open-panel", StringComparison.OrdinalIgnoreCase));
 
         Directory.CreateDirectory(DataDir);
         Directory.CreateDirectory(LogsDir);
@@ -322,6 +344,49 @@ internal static class Program
             TrayApplicationContext.OpenUrlInBrowser(url);
         };
 
+        EventWaitHandle? openPanelEvent = null;
+        RegisteredWaitHandle? openPanelWaitHandle = null;
+        try
+        {
+            openPanelEvent = new EventWaitHandle(false, EventResetMode.AutoReset, OpenPanelEventName);
+            openPanelWaitHandle = ThreadPool.RegisterWaitForSingleObject(
+                openPanelEvent,
+                (_, timedOut) =>
+                {
+                    if (!timedOut)
+                        uiSyncContext.Post(_ => openPanel(""), null);
+                },
+                null,
+                Timeout.Infinite,
+                executeOnlyOnce: false);
+        }
+        catch { }
+
+        var shutdownExecuted = false;
+        void ShutdownServices()
+        {
+            if (shutdownExecuted) return;
+            shutdownExecuted = true;
+
+            try { openPanelWaitHandle?.Unregister(null); } catch { }
+            try { openPanelEvent?.Dispose(); } catch { }
+            try { mediaPollCts.Cancel(); } catch { }
+
+            // Roda fora da thread WinForms para nunca travar no SynchronizationContext da UI
+            try
+            {
+                Task.Run(async () =>
+                {
+                    using var stopCts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                    try { await sinric.StopAsync().WaitAsync(stopCts.Token).ConfigureAwait(false); } catch { }
+                    try { await app.StopAsync(stopCts.Token).ConfigureAwait(false); } catch { }
+                }).Wait(TimeSpan.FromSeconds(3));
+            }
+            catch { }
+
+            try { powerManager.Dispose(); } catch { }
+        }
+
         using var tray = new TrayApplicationContext(
             onOpenPanel: () => openPanel(""),
             onPairPhone: () =>
@@ -333,12 +398,8 @@ internal static class Program
             onOpenLogs: () => TrayApplicationContext.OpenUrlInBrowser(LogsDir),
             onRestart: () =>
             {
-                mediaPollCts.Cancel();
-                sinric.StopAsync().GetAwaiter().GetResult();
-                app.StopAsync().GetAwaiter().GetResult();
-                powerManager.Dispose();
-                try { singleInstance.ReleaseMutex(); } catch { }
-                singleInstance.Dispose();
+                ShutdownServices();
+                ReleaseSingleInstanceMutex();
 
                 var exe = Environment.ProcessPath;
                 if (!string.IsNullOrEmpty(exe))
@@ -349,10 +410,8 @@ internal static class Program
             },
             onExit: () =>
             {
-                mediaPollCts.Cancel();
-                sinric.StopAsync().GetAwaiter().GetResult();
-                app.StopAsync().GetAwaiter().GetResult();
-                powerManager.Dispose();
+                ShutdownServices();
+                ReleaseSingleInstanceMutex();
             });
 
         runtime.OnNotifyUser = (title, msg) => tray.ShowNotification(title, msg);
@@ -361,7 +420,15 @@ internal static class Program
             tray.ShowNotification(title, msg, ToolTipIcon.Warning);
             _ = runtime.BroadcastToastAsync(msg);
         };
+
+        if (openPanelOnStart)
+            uiSyncContext.Post(_ => openPanel(""), null);
+
         Application.Run(tray);
+
+        ShutdownServices();
+        ReleaseSingleInstanceMutex();
+        Environment.Exit(0);
     }
 
     private static async Task StartSinricIfConfiguredAsync(ConfigStore store, ISecretProtector protector, SinricProClient sinric)

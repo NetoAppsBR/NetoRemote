@@ -61,10 +61,10 @@ public sealed class SinricProClient : IAsyncDisposable
     {
         if (_loopCts is not null)
         {
-            try { await _loopCts.CancelAsync(); } catch { }
+            try { await _loopCts.CancelAsync().ConfigureAwait(false); } catch { }
             if (_loopTask is not null)
             {
-                try { await _loopTask; } catch { }
+                try { await _loopTask.ConfigureAwait(false); } catch { }
             }
             _loopCts.Dispose();
             _loopCts = null;
