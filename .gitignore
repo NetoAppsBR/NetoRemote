@@ -1,0 +1,32 @@
+# .NET build outputs
+bin/
+obj/
+out/
+publish/
+*.user
+*.suo
+*.cache
+.vs/
+
+# Secrets, tokens, local configs & logs (NEVER commit)
+*.secret
+*.key
+*.pem
+*.pfx
+*.dpapi
+config.local.json
+secrets.json
+appsettings.Local.json
+appsettings.Development.json
+.env
+.env.*
+logs/
+*.log
+
+# Local test/temp artifacts & private notes
+PROCESSO_E_PROXIMOS_PASSOS.md
+.impeccable/
+*.zip
+*.tmp
+Thumbs.db
+.DS_Store

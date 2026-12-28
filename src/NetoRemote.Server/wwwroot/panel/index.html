@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetoRemote — Painel de Configuração</title>
+  <link rel="icon" href="/panel/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/panel/panel.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>NetoRemote — Painel Local</h1>
+        <p class="muted" id="statusSummary">Carregando status...</p>
+      </div>
+      <div class="row">
+        <span id="tailscaleBadge" class="badge badge-warn">Tailscale: verificando...</span>
+        <span id="sinricBadge" class="badge badge-warn">Sinric: desconectado</span>
+        <span id="extBadge" class="badge badge-warn">Extensão: offline</span>
+      </div>
+    </header>
+
+    <!-- 1. PAREAMENTO IPHONE -->
+    <section class="card" id="sec-pair">
+      <h2>1. Parear iPhone</h2>
+      <div class="grid-2">
+        <div>
+          <p class="muted">1) Aponte a câmera do iPhone para o QR Code e abra no Safari.<br>
+            2) Toque em <strong>Compartilhar → Adicionar à Tela de Início</strong>.<br>
+            3) Abra o ícone <strong>NetoRemote</strong> na Tela de Início e digite o código abaixo.</p>
+          <div id="phoneCodeBox" class="code-display">------</div>
+          <div class="row">
+            <button id="btnGenPhoneCode" class="primary" type="button">Gerar Código de 6 Dígitos</button>
+          </div>
+          <p class="muted" id="phoneCodeInfo">Uso único, válido por 5 minutos.</p>
+        </div>
+        <div>
+          <div id="qrContainer" class="qr-box"></div>
+          <p class="muted" id="tailscaleUrlText" style="margin-top:8px;word-break:break-all;"></p>
+        </div>
+      </div>
+
+      <h3>Aparelhos Pareados</h3>
+      <table>
+        <thead>
+          <tr><th>Nome</th><th>Conta Tailscale</th><th>Pareado em</th><th>Ação</th></tr>
+        </thead>
+        <tbody id="devicesTable"></tbody>
+      </table>
+    </section>
+
+    <!-- 2. EXTENSÃO DO NAVEGADOR -->
+    <section class="card" id="sec-ext">
+      <h2>2. Extensão do Navegador (Brave / Chrome / Edge)</h2>
+      <p class="muted">A extensão permite controlar YouTube, Netflix, Prime Video, Disney+ e Max direto nas abas, sem perder o foco.</p>
+      <div class="row">
+        <div id="extCodeBox" class="code-display">------</div>
+        <button id="btnGenExtCode" class="primary" type="button">Gerar Código para Extensão</button>
+      </div>
+      <p class="muted" id="extInfo">Carregue a pasta instalada em <code>%LOCALAPPDATA%\Programs\NetoRemote\extension</code> no modo desenvolvedor e cole o código acima no ícone da extensão.</p>
+      <table>
+        <thead>
+          <tr><th>Navegador</th><th>Pareada em</th><th>Ação</th></tr>
+        </thead>
+        <tbody id="extTable"></tbody>
+      </table>
+    </section>
+
+    <!-- 3. ALEXA + SINRIC PRO -->
+    <section class="card" id="sec-sinric">
+      <h2>3. Alexa+ via Sinric Pro</h2>
+      <div class="notice">
+        Crie apenas 1 dispositivo tipo <strong>TV</strong> chamado <strong>Computador</strong> no Sinric Pro. O NetoRemote usa somente o Device ID dele e não interfere em outros projetos da sua conta.
+      </div>
+      <div class="grid-2">
+        <div>
+          <label for="sinricAppKey">App Key (salva cifrada com DPAPI)</label>
+          <input id="sinricAppKey" type="password" placeholder="Deixe vazio para manter a atual">
+          <label for="sinricAppSecret">App Secret (salva cifrada com DPAPI)</label>
+          <input id="sinricAppSecret" type="password" placeholder="Deixe vazio para manter a atual">
+          <label for="sinricDeviceId">Device ID do dispositivo "Computador"</label>
+          <input id="sinricDeviceId" type="text" placeholder="Ex.: 64b1234567890abcdef12345">
+          <div class="row" style="margin-top:12px;">
+            <button id="btnSaveSinric" class="primary" type="button">Salvar e Conectar Sinric Pro</button>
+          </div>
+        </div>
+        <div>
+          <h3>Últimos Comandos Recebidos da Alexa+</h3>
+          <div id="sinricLogs" class="muted" style="max-height:220px;overflow-y:auto;background:var(--bg);padding:10px;border-radius:10px;">
+            Nenhum comando recebido ainda.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PLAYER LOCAL (VLC) -->
+    <section class="card" id="sec-vlc">
+      <h2>4. Player Local (VLC)</h2>
+      <div class="grid-2">
+        <div>
+          <label for="vlcPort">Porta HTTP local do VLC (somente 127.0.0.1)</label>
+          <input id="vlcPort" type="number" value="8080">
+          <label for="vlcPassword">Senha HTTP do VLC (salva cifrada com DPAPI)</label>
+          <input id="vlcPassword" type="password" placeholder="Deixe vazio para manter a atual">
+        </div>
+        <div>
+          <label for="skipIntroSec">Segundos para "Pular abertura" em arquivo local</label>
+          <input id="skipIntroSec" type="number" value="85" min="5" max="300">
+          <div class="row" style="margin-top:24px;">
+            <button id="btnSaveVlc" class="primary" type="button">Salvar Configuração do VLC</button>
+            <button id="btnTestVlc" type="button">Testar Conexão VLC</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. APPS E SITES CADASTRADOS -->
+    <section class="card" id="sec-apps">
+      <h2>5. Atalhos de Programas e Sites</h2>
+      <p class="muted">O celular só pode abrir itens cadastrados aqui (nunca comandos arbitrários).</p>
+      <div class="grid-2">
+        <div>
+          <label for="appName">Nome no botão</label>
+          <input id="appName" type="text" placeholder="Ex.: Netflix">
+          <label for="appKind">Tipo</label>
+          <select id="appKind">
+            <option value="url">Site (abrir no navegador)</option>
+            <option value="app">Programa instalado (.exe)</option>
+          </select>
+        </div>
+        <div>
+          <label for="appTarget">Endereço HTTPS ou caminho do programa</label>
+          <input id="appTarget" type="text" placeholder="Ex.: https://www.netflix.com">
+          <label for="appIcon">Ícone (emoji)</label>
+          <input id="appIcon" type="text" value="🎬" maxlength="4">
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="btnAddApp" class="primary" type="button">Adicionar Atalho</button>
+      </div>
+      <table>
+        <thead><tr><th>Atalho</th><th>Tipo</th><th>Destino</th><th>Ação</th></tr></thead>
+        <tbody id="appsTable"></tbody>
+      </table>
+    </section>
+
+    <!-- 6. MACROS PERSONALIZADAS -->
+    <section class="card" id="sec-macros">
+      <h2>6. Macros Personalizadas</h2>
+      <p class="muted">Combine atalhos de teclado, esperas e abertura de atalhos cadastrados em um só botão no iPhone.</p>
+      <div class="grid-2">
+        <div>
+          <label for="macroName">Nome da Macro</label>
+          <input id="macroName" type="text" placeholder="Ex.: Modo Cinema">
+          <label for="macroIcon">Ícone</label>
+          <input id="macroIcon" type="text" value="🍿" maxlength="4">
+        </div>
+        <div>
+          <label for="macroSteps">Passos (1 por linha: <code>combo:win,d</code>, <code>key:f11</code>, <code>delay:500</code>, <code>app:ID</code>)</label>
+          <input id="macroSteps" type="text" placeholder="combo:win,d ; delay:300 ; key:f">
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="btnAddMacro" class="primary" type="button">Salvar Macro</button>
+      </div>
+      <table>
+        <thead><tr><th>Macro</th><th>Passos</th><th>Ação</th></tr></thead>
+        <tbody id="macrosTable"></tbody>
+      </table>
+    </section>
+
+    <!-- 7. SEGURANÇA E REDE -->
+    <section class="card" id="sec-security">
+      <h2>7. Segurança, Tailscale e Modo Administrador</h2>
+      <div class="grid-2">
+        <div>
+          <label for="tailscaleHostInput">Endereço Tailscale do PC (detectado automaticamente)</label>
+          <input id="tailscaleHostInput" type="text" placeholder="Ex.: meu-pc.tail1234.ts.net">
+          <label for="allowedTailscaleUser">Restringir à minha conta Tailscale (camada extra opcional)</label>
+          <input id="allowedTailscaleUser" type="text" placeholder="Ex.: voce@gmail.com">
+          <div class="row" style="margin-top:12px;">
+            <button id="btnSaveSecurity" class="primary" type="button">Salvar Rede e Segurança</button>
+          </div>
+        </div>
+        <div>
+          <h3>Controlar janelas de administrador (Desligado por padrão)</h3>
+          <p class="muted">Por padrão o NetoRemote roda sem privilégios de administrador. Ative esta opção apenas se precisar controlar janelas elevadas (cria tarefa agendada com privilégios máximos; apps abertos pelos atalhos continuam sem elevação; tela de bloqueio e UAC continuam fora do escopo).</p>
+          <div class="row">
+            <button id="btnToggleAdmin" type="button">Ativar modo administrador</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/panel/qrcode.js"></script>
+  <script src="/panel/panel.js"></script>
+</body>
+</html>

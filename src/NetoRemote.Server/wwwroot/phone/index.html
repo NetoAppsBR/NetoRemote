@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NetoRemote">
+  <meta name="theme-color" content="#090b10">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png">
+  <link rel="stylesheet" href="/app.css">
+  <title>NetoRemote</title>
+</head>
+<body>
+  <div id="app">
+    <header id="topbar" class="topbar">
+      <h1 class="brand-title">NetoRemote</h1>
+      <button id="statusBtn" class="status-pill" type="button" title="Toque para reconectar">
+        <span id="statusDot" class="dot dot-yellow"></span>
+        <span id="statusText">Conectando...</span>
+      </button>
+    </header>
+
+    <div id="offlineBanner" class="banner banner-warn hidden">
+      <span id="offlineMsg">Sem conexão. Ligue o Tailscale no iPhone ou verifique se o PC está ligado.</span>
+      <button id="retryBtn" class="btn" type="button" style="min-height:48px;padding:8px 14px;">Tentar</button>
+    </div>
+
+    <div id="elevatedBanner" class="banner banner-warn hidden">
+      <span>Janela de administrador ativa no PC. O Windows bloqueia comandos nela.</span>
+    </div>
+
+    <div id="shutdownBanner" class="banner banner-danger hidden">
+      <span id="shutdownText">Desligando o PC em 30s...</span>
+      <button id="cancelShutdownBtn" class="btn btn-primary" type="button" style="min-height:48px;">Cancelar</button>
+    </div>
+
+    <!-- Tela de pareamento (dentro do app na Tela de Início) -->
+    <main id="pairingView" class="content hidden">
+      <div class="card pairing-box">
+        <h2 class="section-title">Parear com o PC</h2>
+        <p class="muted">Abra o painel do NetoRemote no PC (ícone perto do relógio → Parear celular) e digite o código de 6 dígitos aqui.</p>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;">
+          <input id="deviceNameInput" class="text-input" type="text" value="Meu iPhone" placeholder="Nome deste celular" maxlength="40">
+          <input id="pairCodeInput" class="text-input code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" autocomplete="one-time-code">
+          <button id="pairSubmitBtn" class="btn btn-primary" type="button">Conectar Aparelho</button>
+          <p id="pairError" class="muted" style="color:#fca5a5;margin:0;"></p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Conteúdo principal (4 abas) -->
+    <main id="mainView" class="content hidden">
+      <!-- ABA MOUSE -->
+      <section id="tab-mouse" class="tab-panel" data-tab="mouse">
+        <div id="touchpadShell" class="touchpad-shell">
+          <div class="touchpad-header">
+            <span class="pad-brand">NetoRemote</span>
+            <div class="pad-header-right">
+              <button id="mouseStatusBtn" class="pad-status-btn" type="button" title="Toque para reconectar">
+                <span id="mouseStatusDot" class="dot dot-yellow"></span>
+                <span id="mouseStatusText">Conectando...</span>
+              </button>
+              <button id="btnAirMouseHold" class="pad-air-btn" type="button" aria-label="Movimento do celular" title="Segure para mover o mouse com o celular">
+                <svg class="air-icon" width="28" height="22" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path class="air-wave" d="M5.8 8.6a4.8 4.8 0 0 0 0 6.8"></path>
+                  <path class="air-wave air-wave-outer" d="M3.1 6.4a8.2 8.2 0 0 0 0 11.2"></path>
+                  <path class="air-wave" d="M22.2 8.6a4.8 4.8 0 0 1 0 6.8"></path>
+                  <path class="air-wave air-wave-outer" d="M24.9 6.4a8.2 8.2 0 0 1 0 11.2"></path>
+                  <rect x="9.6" y="3" width="8.8" height="18" rx="2.2"></rect>
+                  <line x1="12.6" y1="5.8" x2="15.4" y2="5.8"></line>
+                  <line x1="12.6" y1="18.2" x2="15.4" y2="18.2"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="touchpad" class="touchpad-surface">
+            <div id="airRipple" class="air-ripple" aria-hidden="true">
+              <span class="air-ripple-ring ring-3"></span>
+              <span class="air-ripple-ring ring-2"></span>
+              <span class="air-ripple-ring ring-1"></span>
+            </div>
+
+            <div id="scrollStrip" class="touchpad-scroll-strip" aria-hidden="true">
+              <div class="touchpad-scroll-rail">
+                <div id="scrollThumb" class="touchpad-scroll-thumb"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="touchpad-arc" aria-hidden="true">
+            <svg viewBox="0 0 360 24" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="arcGlowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0" />
+                  <stop offset="20%" stop-color="#38bdf8" stop-opacity="0.34" />
+                  <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.95" />
+                  <stop offset="80%" stop-color="#38bdf8" stop-opacity="0.34" />
+                  <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="arcBaseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.06)" />
+                  <stop offset="50%" stop-color="rgba(125,211,252,0.62)" />
+                  <stop offset="100%" stop-color="rgba(255,255,255,0.06)" />
+                </linearGradient>
+                <filter id="arcBlur" x="-10%" y="-80%" width="120%" height="260%">
+                  <feGaussianBlur stdDeviation="2.5" />
+                </filter>
+              </defs>
+              <path d="M 0,3 Q 180,22 360,3" fill="none" stroke="url(#arcGlowGrad)" stroke-width="5" filter="url(#arcBlur)" />
+              <path d="M 0,3 Q 180,22 360,3" fill="none" stroke="url(#arcBaseGrad)" stroke-width="1.35" />
+            </svg>
+          </div>
+
+          <div class="touchpad-clicks">
+            <button id="btnLeftClick" class="pad-click-zone pad-click-left" type="button" aria-label="Clique esquerdo"></button>
+            <button id="btnRightClick" class="pad-click-zone pad-click-right" type="button" aria-label="Clique direito"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA TECLADO -->
+      <section id="tab-keyboard" class="tab-panel" data-tab="keyboard">
+        <div class="row">
+          <button id="btnModeLive" class="btn btn-primary" type="button">Ao vivo</button>
+          <button id="btnModeDraft" class="btn" type="button">Rascunho</button>
+        </div>
+
+        <div id="liveKeyArea">
+          <label for="liveInput" class="muted" style="display:block;margin-bottom:6px;">Toque no campo abaixo se as letras não abrirem sozinhas:</label>
+          <input id="liveInput" class="text-input" type="text" autocomplete="off" autocorrect="on" autocapitalize="sentences" enterkeyhint="enter" placeholder="Toque aqui para digitar...">
+        </div>
+
+        <div id="draftKeyArea" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+          <textarea id="draftInput" class="text-input" rows="3" placeholder="Escreva o texto e toque em Enviar..."></textarea>
+          <button id="btnSendDraft" class="btn btn-primary" type="button">Enviar Texto</button>
+        </div>
+
+        <!-- Modificadores fixáveis -->
+        <div class="grid-4">
+          <button class="btn mod-btn" type="button" data-mod="ctrl">Ctrl</button>
+          <button class="btn mod-btn" type="button" data-mod="alt">Alt</button>
+          <button class="btn mod-btn" type="button" data-mod="shift">Shift</button>
+          <button class="btn mod-btn" type="button" data-mod="win">Win</button>
+        </div>
+
+        <!-- Teclas essenciais -->
+        <div class="grid-4">
+          <button class="btn" type="button" data-key="esc">Esc</button>
+          <button class="btn" type="button" data-key="tab">Tab</button>
+          <button class="btn" type="button" data-key="backspace">⌫ Apagar</button>
+          <button class="btn btn-primary" type="button" data-key="enter">↵ Enter</button>
+        </div>
+
+        <!-- Setas e Delete -->
+        <div class="grid-4">
+          <button class="btn" type="button" data-key="left">◀</button>
+          <button class="btn" type="button" data-key="up">▲</button>
+          <button class="btn" type="button" data-key="down">▼</button>
+          <button class="btn" type="button" data-key="right">▶</button>
+        </div>
+
+        <div class="grid-3">
+          <button class="btn" type="button" data-key="delete">Delete</button>
+          <button class="btn" type="button" data-key="home">Home</button>
+          <button class="btn" type="button" data-key="end">End</button>
+        </div>
+
+        <!-- Combos rápidos -->
+        <div class="grid-3">
+          <button class="btn" type="button" data-combo="alt,tab">Alt+Tab</button>
+          <button class="btn" type="button" data-combo="win,d">Win+D</button>
+          <button class="btn" type="button" data-combo="ctrl,c">Ctrl+C</button>
+          <button class="btn" type="button" data-combo="ctrl,v">Ctrl+V</button>
+          <button class="btn" type="button" data-combo="ctrl,z">Ctrl+Z</button>
+          <button class="btn btn-danger" type="button" data-combo-confirm="alt,f4">Alt+F4</button>
+        </div>
+
+        <button id="btnToggleFKeys" class="btn" type="button">Mostrar F1–F12</button>
+        <div id="fKeysGrid" class="grid-4 hidden">
+          <button class="btn" type="button" data-key="f1">F1</button>
+          <button class="btn" type="button" data-key="f2">F2</button>
+          <button class="btn" type="button" data-key="f3">F3</button>
+          <button class="btn" type="button" data-key="f4">F4</button>
+          <button class="btn" type="button" data-key="f5">F5</button>
+          <button class="btn" type="button" data-key="f6">F6</button>
+          <button class="btn" type="button" data-key="f7">F7</button>
+          <button class="btn" type="button" data-key="f8">F8</button>
+          <button class="btn" type="button" data-key="f9">F9</button>
+          <button class="btn" type="button" data-key="f10">F10</button>
+          <button class="btn" type="button" data-key="f11">F11</button>
+          <button class="btn" type="button" data-key="f12">F12</button>
+        </div>
+      </section>
+
+      <!-- ABA MÍDIA -->
+      <section id="tab-media" class="tab-panel" data-tab="media">
+        <div class="now-playing">
+          <div class="now-playing-label">Controlando agora</div>
+          <div id="nowPlayingTitle" class="now-playing-title">Aguardando reprodução...</div>
+          <div id="nowPlayingSub" class="muted"></div>
+        </div>
+
+        <div class="grid-2">
+          <button class="btn btn-primary media-big" type="button" data-media="play">▶ Reproduzir</button>
+          <button class="btn media-big" type="button" data-media="pause">⏸ Pausar</button>
+        </div>
+
+        <div class="grid-2">
+          <button class="btn media-big" type="button" data-media="seek_back">⏪ -10s</button>
+          <button class="btn media-big" type="button" data-media="seek_forward">⏩ +10s</button>
+        </div>
+
+        <div class="grid-2">
+          <button class="btn" type="button" data-media="previous">⏮ Ep. Anterior</button>
+          <button class="btn" type="button" data-media="next">⏭ Próximo Ep.</button>
+        </div>
+
+        <div class="grid-2">
+          <button class="btn btn-primary" type="button" data-media="skip_intro">⏭ Pular Abertura</button>
+          <button id="btnSkipAd" class="btn" type="button" data-media="skip_ad">⏩ Pular Anúncio</button>
+        </div>
+
+        <div class="card">
+          <div class="row" style="margin-bottom:10px;">
+            <button id="btnMute" class="btn" type="button" style="flex:0 0 110px;">🔊 Mudo</button>
+            <input id="volumeRange" type="range" min="0" max="100" value="50">
+            <span id="volumeLabel" style="flex:0 0 46px;text-align:right;font-weight:700;">50%</span>
+          </div>
+          <button class="btn" type="button" data-media="fullscreen" style="width:100%;">⛶ Tela Cheia</button>
+        </div>
+      </section>
+
+      <!-- ABA MAIS -->
+      <section id="tab-more" class="tab-panel" data-tab="more">
+        <div class="card">
+          <h2 class="section-title">Navegador (Web)</h2>
+          <div class="grid-3" style="margin-bottom:8px;">
+            <button class="btn" type="button" data-browser="back">← Voltar</button>
+            <button class="btn" type="button" data-browser="forward">→ Avançar</button>
+            <button class="btn" type="button" data-browser="refresh">↻ Atualizar</button>
+          </div>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <button class="btn" type="button" data-browser="new_tab">+ Aba</button>
+            <button class="btn" type="button" data-browser="close_tab">✕ Fechar</button>
+            <button class="btn" type="button" data-browser="next_tab">⇥ Trocar</button>
+          </div>
+          <div class="row">
+            <input id="browserUrlInput" class="text-input" type="url" placeholder="Endereço ou busca...">
+            <button id="btnBrowserGo" class="btn btn-primary" type="button" style="flex:0 0 80px;">Ir</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Apps e Janelas</h2>
+          <div class="row" style="margin-bottom:10px;">
+            <button id="btnAltTab" class="btn" type="button">Alt+Tab</button>
+            <button id="btnRefreshWindows" class="btn" type="button">Listar Janelas</button>
+          </div>
+          <div id="appsContainer" class="grid-2"></div>
+          <div id="windowsContainer" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Macros</h2>
+          <div id="macrosContainer" class="grid-2">
+            <span class="muted">Nenhuma macro cadastrada no painel.</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Apresentação</h2>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button class="btn" type="button" data-pres="prev">◀ Anterior</button>
+            <button class="btn btn-primary" type="button" data-pres="next">Próximo ▶</button>
+          </div>
+          <div class="grid-3">
+            <button class="btn" type="button" data-pres="start">F5 Iniciar</button>
+            <button class="btn" type="button" data-pres="black">Tela Preta</button>
+            <button class="btn" type="button" data-pres="exit">Esc Sair</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Área de Transferência</h2>
+          <div class="grid-2">
+            <button id="btnClipSend" class="btn" type="button">Enviar ao PC</button>
+            <button id="btnClipGet" class="btn" type="button">Buscar do PC</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Energia do PC</h2>
+          <div class="grid-2">
+            <button class="btn" type="button" data-power="lock">🔒 Bloquear</button>
+            <button class="btn" type="button" data-power="suspend">🌙 Suspender</button>
+            <button class="btn btn-danger" type="button" data-power="restart">↻ Reiniciar</button>
+            <button class="btn btn-danger" type="button" data-power="shutdown">⏻ Desligar</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Mouse</h2>
+          <div class="sens-wrap" style="margin-bottom:10px;">
+            <label for="sensRange" style="font-weight:600;">Sensibilidade</label>
+            <input id="sensRange" type="range" min="0.5" max="3.0" step="0.1" value="1.5">
+            <span id="sensVal" style="min-width:34px;text-align:right;font-weight:600;">1.5</span>
+          </div>
+          <div class="row">
+            <button id="btnAirMouseToggle" class="btn" type="button">Movimento do celular no touchpad: LIGADO</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Opções do App</h2>
+          <div class="row" style="margin-bottom:10px;">
+            <button id="btnWakeLockToggle" class="btn" type="button">Manter tela ligada: LIGADO</button>
+          </div>
+          <div class="row">
+            <button id="btnUnpair" class="btn btn-danger" type="button">Desparear este iPhone</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Navegação inferior flutuante (4 ícones minimalistas) -->
+    <nav id="tabbar" class="tabbar hidden" aria-label="Navegação principal">
+      <button class="tab-btn" type="button" data-tab-target="mouse" aria-label="Mouse" title="Mouse">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="2.5" width="12" height="19" rx="6"></rect>
+          <line x1="12" y1="6.5" x2="12" y2="10.2"></line>
+        </svg>
+      </button>
+      <button class="tab-btn" type="button" data-tab-target="keyboard" aria-label="Teclado" title="Teclado">
+        <svg width="23" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.5" y="5" width="19" height="14" rx="2.8"></rect>
+          <line x1="6.5" y1="9.2" x2="6.6" y2="9.2"></line>
+          <line x1="10" y1="9.2" x2="10.1" y2="9.2"></line>
+          <line x1="13.8" y1="9.2" x2="13.9" y2="9.2"></line>
+          <line x1="17.4" y1="9.2" x2="17.5" y2="9.2"></line>
+          <line x1="6.5" y1="12.5" x2="6.6" y2="12.5"></line>
+          <line x1="10" y1="12.5" x2="10.1" y2="12.5"></line>
+          <line x1="13.8" y1="12.5" x2="13.9" y2="12.5"></line>
+          <line x1="17.4" y1="12.5" x2="17.5" y2="12.5"></line>
+          <line x1="8" y1="15.7" x2="16" y2="15.7"></line>
+        </svg>
+      </button>
+      <button class="tab-btn" type="button" data-tab-target="media" aria-label="Mídia" title="Mídia">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.2"></circle>
+          <polygon points="10.2,8.5 16,12 10.2,15.5" fill="currentColor" stroke="none"></polygon>
+        </svg>
+      </button>
+      <button class="tab-btn" type="button" data-tab-target="more" aria-label="Mais" title="Mais">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="5.5" x2="12" y2="18.5"></line>
+          <line x1="5.5" y1="12" x2="18.5" y2="12"></line>
+        </svg>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,649 @@
+:root {
+  --bg: #090b10;
+  --surface: #131720;
+  --surface-alt: #1b2130;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --primary: #2563eb;
+  --primary-active: #1d4ed8;
+  --accent: #38bdf8;
+  --accent-bright: #7dd3fc;
+  --danger: #b91c1c;
+  --danger-active: #991b1b;
+  --success: #22c55e;
+  --warn: #b45309;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+input, textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--safe-top);
+  background: radial-gradient(110% 70% at 50% 0%, #111520 0%, #090b10 55%, #06080c 100%);
+}
+
+#app.mode-mouse .topbar {
+  display: none;
+}
+
+#app.mode-mouse #mainView {
+  overflow: hidden;
+  padding: 10px 14px 6px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: rgba(15, 19, 27, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-green {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+}
+.dot-yellow {
+  background: #eab308;
+  box-shadow: 0 0 8px rgba(234, 179, 8, 0.5);
+}
+.dot-red {
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
+}
+
+.banner {
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.banner-warn { background: var(--warn); color: #ffffff; }
+.banner-danger { background: var(--danger); color: #ffffff; }
+.banner-info { background: var(--primary); color: #ffffff; }
+.hidden { display: none !important; }
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tab-panel {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.tab-panel.active {
+  display: flex;
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(24, 29, 40, 0.9), rgba(16, 20, 29, 0.94));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.section-title {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+button.btn {
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+button.btn:active {
+  transform: scale(0.97);
+}
+
+button.btn-primary {
+  background: var(--primary);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #ffffff;
+}
+
+button.btn-primary:active { background: var(--primary-active); }
+
+button.btn-danger {
+  background: var(--danger);
+  border-color: rgba(248, 113, 113, 0.25);
+  color: #ffffff;
+}
+
+button.btn-danger:active { background: var(--danger-active); }
+
+button.btn-active {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(125, 211, 252, 0.65);
+  color: #e0f2fe;
+}
+
+.row { display: flex; gap: 10px; align-items: center; }
+.row > * { flex: 1; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+/* ==================== TOUCHPAD FUTURISTA (MODELO 9) ==================== */
+.touchpad-shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border-radius: 30px;
+  background:
+    radial-gradient(125% 75% at 50% 10%, rgba(44, 52, 66, 0.55) 0%, rgba(20, 24, 32, 0.85) 48%, rgba(13, 16, 22, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+    0 18px 42px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.touchpad-shell.air-active {
+  border-color: rgba(56, 189, 248, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(125, 211, 252, 0.14),
+    0 18px 42px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(56, 189, 248, 0.1);
+}
+
+.touchpad-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 14px 13px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+  flex-shrink: 0;
+  gap: 8px;
+  position: relative;
+  z-index: 3;
+}
+
+.pad-brand {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #f1f5f9;
+}
+
+.pad-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pad-status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  min-height: 36px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: rgba(203, 213, 225, 0.78);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pad-status-btn:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.pad-air-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(148, 163, 184, 0.78);
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+}
+
+.pad-air-btn .air-wave {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.pad-air-btn.active {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.15);
+  border-color: rgba(56, 189, 248, 0.45);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.36);
+  transform: scale(1.03);
+}
+
+.pad-air-btn.active .air-wave {
+  opacity: 0.95;
+}
+
+.pad-air-btn.active .air-wave-outer {
+  opacity: 0.55;
+}
+
+.touchpad-surface {
+  flex: 1;
+  min-height: 160px;
+  position: relative;
+  touch-action: none;
+  overflow: hidden;
+}
+
+/* Halo concêntrico futurista quando o Air Mouse está ativo */
+.air-ripple {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 112px;
+  height: 112px;
+  transform: translate(-50%, -50%) scale(0.82);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.touchpad-shell.air-active .air-ripple {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.air-ripple-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(125, 211, 252, 0.48);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, rgba(56, 189, 248, 0.02) 68%, transparent 100%);
+}
+
+.air-ripple-ring.ring-1 {
+  inset: 30px;
+  border-color: rgba(125, 211, 252, 0.72);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.35), inset 0 0 12px rgba(56, 189, 248, 0.25);
+}
+
+.air-ripple-ring.ring-2 {
+  inset: 14px;
+  border-color: rgba(56, 189, 248, 0.36);
+}
+
+.air-ripple-ring.ring-3 {
+  inset: 0;
+  border-color: rgba(56, 189, 248, 0.16);
+}
+
+.touchpad-shell.air-active .air-ripple-ring.ring-2 {
+  animation: airPulse 2s ease-in-out infinite;
+}
+
+.touchpad-shell.air-active .air-ripple-ring.ring-3 {
+  animation: airPulse 2s ease-in-out 0.35s infinite;
+}
+
+@keyframes airPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.08); opacity: 0.45; }
+}
+
+/* Barra de rolagem luminosa integrada na borda direita */
+.touchpad-scroll-strip {
+  position: absolute;
+  top: 12%;
+  right: 0;
+  bottom: 12%;
+  width: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 13px;
+  pointer-events: none;
+}
+
+.touchpad-scroll-rail {
+  width: 3px;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04));
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.touchpad-scroll-thumb {
+  width: 3.5px;
+  height: 32%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 50%, #38bdf8 100%);
+  box-shadow:
+    0 0 10px rgba(56, 189, 248, 0.72),
+    0 0 22px rgba(56, 189, 248, 0.3);
+  transform: translateY(var(--scroll-offset, 0px));
+  transition: height 0.15s ease, box-shadow 0.15s ease, transform 0.08s ease-out;
+}
+
+.touchpad-scroll-strip.active .touchpad-scroll-thumb {
+  height: 44%;
+  box-shadow:
+    0 0 14px rgba(125, 211, 252, 0.95),
+    0 0 30px rgba(56, 189, 248, 0.55);
+}
+
+/* Curva luminosa ciano do Modelo 9 */
+.touchpad-arc {
+  position: relative;
+  height: 24px;
+  margin-top: -14px;
+  flex-shrink: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.touchpad-arc svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Cliques esquerdo e direito integrados na própria placa */
+.touchpad-clicks {
+  height: 78px;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  background: linear-gradient(180deg, rgba(13, 17, 25, 0.25), rgba(9, 12, 18, 0.6));
+}
+
+.touchpad-clicks::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 10px;
+  width: 1px;
+  transform: translateX(-0.5px);
+  background: linear-gradient(180deg, rgba(148, 163, 184, 0.2), rgba(148, 163, 184, 0.05));
+  pointer-events: none;
+}
+
+.pad-click-zone {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  position: relative;
+  transition: background 0.12s ease;
+}
+
+.pad-click-zone:active,
+.pad-click-zone.pressed {
+  background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.16), transparent 72%);
+}
+
+/* ==================== OUTROS COMPONENTES ==================== */
+.sens-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(9, 11, 16, 0.65);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+
+input[type="range"] {
+  flex: 1;
+  min-height: 36px;
+  accent-color: #38bdf8;
+}
+
+input.text-input, textarea.text-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(9, 11, 16, 0.72);
+  color: var(--text);
+  font-size: 16px;
+}
+
+.now-playing {
+  background: linear-gradient(180deg, rgba(24, 29, 40, 0.9), rgba(16, 20, 29, 0.94));
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.now-playing-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.now-playing-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 4px;
+  word-break: break-word;
+}
+
+.media-big {
+  min-height: 60px !important;
+  font-size: 17px !important;
+}
+
+/* ==================== BARRA FLUTUANTE SÓ DE ÍCONES ==================== */
+.tabbar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  width: min(304px, calc(100% - 44px));
+  margin: 8px auto max(12px, var(--safe-bottom));
+  padding: 5px;
+  gap: 4px;
+  border-radius: 999px;
+  background: rgba(24, 29, 38, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 10px 26px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  flex-shrink: 0;
+}
+
+.tab-btn {
+  height: 46px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(148, 163, 184, 0.78);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+}
+
+.tab-btn:active {
+  transform: scale(0.95);
+}
+
+.tab-btn.active {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.tab-btn.active svg {
+  filter: drop-shadow(0 0 6px rgba(125, 211, 252, 0.35));
+}
+
+/* ==================== MODAL & TOAST ==================== */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 13, 0.96);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  padding: calc(12px + var(--safe-top)) 12px calc(12px + var(--safe-bottom));
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pairing-box {
+  max-width: 420px;
+  margin: auto;
+  width: 100%;
+}
+
+.code-input {
+  text-align: center;
+  font-size: 28px !important;
+  letter-spacing: 8px;
+  font-weight: 700;
+}
+
+.toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(82px + var(--safe-bottom));
+  background: rgba(22, 28, 39, 0.94);
+  color: #f8fafc;
+  border: 1px solid rgba(125, 211, 252, 0.25);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  z-index: 60;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}

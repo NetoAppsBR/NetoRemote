@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>NetoRemote Extensão</title>
+  <style>
+    body { width: 320px; margin: 0; padding: 14px; background: #0b0e14; color: #f8fafc; font-family: "Segoe UI", sans-serif; font-size: 14px; line-height: 1.4; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin: 12px 0 8px; }
+    .status { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 600; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; flex-shrink: 0; }
+    .dot.ok { background: #22c55e; }
+    input[type="text"] { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #151a24; color: #f8fafc; font-size: 16px; margin-bottom: 8px; text-align: center; letter-spacing: 4px; }
+    button { width: 100%; min-height: 38px; border-radius: 8px; border: none; background: #1d4ed8; color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer; }
+    button.link-btn { background: transparent; color: #94a3b8; min-height: 28px; font-size: 12px; font-weight: 500; text-decoration: underline; margin-top: 6px; }
+    .msg { color: #cbd5e1; font-size: 13px; margin-top: 6px; }
+    .section { margin-top: 10px; padding-top: 10px; border-top: 1px solid #1e293b; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; cursor: pointer; }
+    .toggle-text { display: flex; flex-direction: column; }
+    .toggle-title { font-size: 14px; font-weight: 600; color: #f8fafc; }
+    .toggle-sub { font-size: 12px; color: #94a3b8; }
+    .switch { position: relative; width: 42px; height: 24px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .slider { position: absolute; inset: 0; background: #334155; border-radius: 999px; transition: background 0.18s; }
+    .slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #ffffff; border-radius: 50%; transition: transform 0.18s; }
+    .switch input:checked + .slider { background: #22c55e; }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+    .tabs { margin-top: 10px; padding-top: 10px; border-top: 1px solid #1e293b; font-size: 13px; color: #cbd5e1; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>NetoRemote</h1>
+  <div class="status"><span id="dot" class="dot"></span><span id="statusText">Verificando...</span></div>
+
+  <div class="section">
+    <h2>Pulo Automático</h2>
+
+    <label class="toggle-row">
+      <span class="toggle-text">
+        <span class="toggle-title">Pular anúncios</span>
+        <span class="toggle-sub">YouTube/streaming — clica assim que liberar</span>
+      </span>
+      <span class="switch">
+        <input id="optSkipAd" type="checkbox" checked>
+        <span class="slider"></span>
+      </span>
+    </label>
+
+    <label class="toggle-row">
+      <span class="toggle-text">
+        <span class="toggle-title">Pular abertura e resumo</span>
+        <span class="toggle-sub">Espera 5s com botão Cancelar (Esc)</span>
+      </span>
+      <span class="switch">
+        <input id="optSkipIntro" type="checkbox" checked>
+        <span class="slider"></span>
+      </span>
+    </label>
+
+    <label class="toggle-row">
+      <span class="toggle-text">
+        <span class="toggle-title">Próximo episódio</span>
+        <span class="toggle-sub">Nos créditos — espera 5s com Cancelar</span>
+      </span>
+      <span class="switch">
+        <input id="optNextEpisode" type="checkbox" checked>
+        <span class="slider"></span>
+      </span>
+    </label>
+
+    <label class="toggle-row">
+      <span class="toggle-text">
+        <span class="toggle-title">"Ainda está assistindo?"</span>
+        <span class="toggle-sub">Confirma sozinho para não pausar</span>
+      </span>
+      <span class="switch">
+        <input id="optStillWatching" type="checkbox" checked>
+        <span class="slider"></span>
+      </span>
+    </label>
+  </div>
+
+  <div id="pairSection" class="section">
+    <input id="codeInput" type="text" maxlength="6" placeholder="Código 6 dígitos">
+    <button id="pairBtn" type="button">Parear Extensão</button>
+    <div id="pairMsg" class="msg">Gere o código no painel local do NetoRemote.</div>
+  </div>
+  <button id="showRepairBtn" type="button" class="link-btn hidden">Reparear extensão com novo código</button>
+
+  <div class="tabs" id="tabsBox">Nenhuma aba de vídeo detectada.</div>
+  <script src="popup.js"></script>
+</body>
+</html>

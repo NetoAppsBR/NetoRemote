@@ -1,0 +1,63 @@
+{
+  "manifest_version": 3,
+  "name": "NetoRemote — Controle de Streaming",
+  "version": "1.0.0",
+  "description": "Conecta abas de streaming e vídeo (YouTube, Netflix, Prime Video, Disney+, Max, Crunchyroll e outros sites) ao servidor local NetoRemote.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs3bi6p3Vhd9P8UgMqg6jRLZMN8m5LEkSe2RkLy8/3KzKge0P9fdkii0zvEtqQqa8oh21ID8E7GtIhytRR1DhjvtneHYk831uaBeVL5Wt1Kb62zBEIn4Yg0/RXAVKmfbhkbv4h3cE7MKl9ULTgekp8RIWW5uOsN+qlsrcMi6zgHUoDDbOqetUv/l+i05yAtyHMH4DwT4541nRH74nUc80JC2joLVLsZV+yk7R4vJqO+n1cvR6ixHtURbXThuy4/eGnltwvHjNwurcmk9lM8DY5dA0aSGrkcYznHxZkrM9ruhr16/t8fsM5dAqM0grhaWlMI6nuVK347YzSK7OmdG0MwIDAQAB",
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "webNavigation",
+    "debugger"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:47801/*",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "NetoRemote",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "dom-helper.js",
+        "content.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "selectors.json"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ]
+}

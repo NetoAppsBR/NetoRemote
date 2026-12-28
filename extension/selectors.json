@@ -1,0 +1,290 @@
+{
+  "_comment": "Seletores ponto de partida (PT-BR e EN). Conferir em cada site real quando o usuario testar ao vivo.",
+  "requiresLiveVerification": true,
+  "sites": {
+    "youtube": {
+      "hosts": ["youtube.com"],
+      "fullscreenKey": "f",
+      "allowDirectCurrentTime": true,
+      "selectors": {
+        "play": ["button.ytp-play-button[aria-label*='Reproduzir']", "button.ytp-play-button[aria-label*='Play']", ".ytp-play-button"],
+        "pause": ["button.ytp-play-button[aria-label*='Pausar']", "button.ytp-play-button[aria-label*='Pause']", ".ytp-play-button"],
+        "next": [".ytp-next-button"],
+        "previous": [".ytp-prev-button"],
+        "skipAd": [".ytp-skip-ad-button", ".ytp-ad-skip-button-modern", ".ytp-ad-skip-button"],
+        "skipIntro": [],
+        "stillWatching": ["yt-confirm-dialog-renderer #confirm-button button"]
+      },
+      "textFallbacks": {
+        "skipAd": ["pular anúncio", "pular anúncios", "skip ad", "skip ads"],
+        "stillWatching": ["continuar assistindo", "continue watching"]
+      }
+    },
+    "netflix": {
+      "hosts": ["netflix.com"],
+      "fullscreenKey": "f",
+      "allowDirectCurrentTime": false,
+      "selectors": {
+        "play": ["button[data-uia='control-play-pause-play']", "button[aria-label*='Reproduzir']", "button[aria-label*='Play']"],
+        "pause": ["button[data-uia='control-play-pause-pause']", "button[aria-label*='Pausar']", "button[aria-label*='Pause']"],
+        "seekBack": ["button[data-uia='control-back10']", "button[aria-label*='Voltar']", "button[aria-label*='Seek Back']"],
+        "seekForward": ["button[data-uia='control-forward10']", "button[aria-label*='Avançar']", "button[aria-label*='Seek Forward']"],
+        "next": ["button[data-uia='control-next']", "button[data-uia='next-episode-seamless-button']", "button[aria-label*='Próximo episódio']", "button[aria-label*='Next Episode']"],
+        "nextEpisodeCard": ["button[data-uia='next-episode-seamless-button']", "button[data-uia='next-episode-seamless-button-draining']", "[data-uia*='next-episode-seamless']", "[data-uia*='watch-next']"],
+        "previous": [],
+        "skipIntro": ["button[data-uia='player-skip-intro']", "button[data-uia='player-skip-recap']", "button[data-uia='player-skip-preplay']"],
+        "skipAd": [],
+        "stillWatching": ["button[data-uia='interrupt-autoplay-continue']"]
+      },
+      "textFallbacks": {
+        "skipIntro": ["pular abertura", "pular resumo", "skip intro", "skip recap"],
+        "next": ["próximo episódio", "next episode"],
+        "nextEpisodeCard": ["próximo episódio", "assistir próximo episódio", "assistir ao próximo episódio", "next episode"],
+        "stillWatching": ["continuar assistindo", "continue watching"]
+      }
+    },
+    "primevideo": {
+      "hosts": ["primevideo.com"],
+      "fullscreenKey": "f",
+      "allowDirectCurrentTime": true,
+      "selectors": {
+        "play": ["button[aria-label*='Reproduzir']", "button[aria-label*='Play']", ".atvwebplayersdk-playpause-button"],
+        "pause": ["button[aria-label*='Pausar']", "button[aria-label*='Pause']", ".atvwebplayersdk-playpause-button"],
+        "seekBack": [".atvwebplayersdk-fastseekback-button", "button[aria-label*='Voltar 10']", "button[aria-label*='Rewind']"],
+        "seekForward": [".atvwebplayersdk-fastseekforward-button", "button[aria-label*='Avançar 10']", "button[aria-label*='Fast Forward']"],
+        "next": [".atvwebplayersdk-nextupcard-button", "button[aria-label*='Próximo episódio']", "button[aria-label*='Next Episode']"],
+        "nextEpisodeCard": [".atvwebplayersdk-nextupcard-button", ".atvwebplayersdk-nextupcard-wrapper button", "[class*='nextupcard'] button", "[class*='nextUpCard'] button"],
+        "previous": [],
+        "skipIntro": [".atvwebplayersdk-skipelement-button"],
+        "skipAd": [".atvwebplayersdk-adskip-button"],
+        "stillWatching": []
+      },
+      "textFallbacks": {
+        "skipIntro": ["pular", "pular abertura", "pular resumo", "skip", "skip intro", "skip recap"],
+        "skipAd": ["pular anúncio", "skip ad"],
+        "next": ["próximo episódio", "next episode"],
+        "nextEpisodeCard": ["próximo episódio", "assistir próximo episódio", "assistir ao próximo episódio", "next episode"],
+        "stillWatching": ["continuar assistindo", "continue watching"]
+      }
+    },
+    "disneyplus": {
+      "hosts": ["disneyplus.com"],
+      "fullscreenKey": "f",
+      "allowDirectCurrentTime": true,
+      "selectors": {
+        "play": ["button[aria-label*='Reproduzir']", "button[aria-label*='Play']"],
+        "pause": ["button[aria-label*='Pausar']", "button[aria-label*='Pause']"],
+        "seekBack": ["button[aria-label*='Voltar']", "button[aria-label*='Rewind']"],
+        "seekForward": ["button[aria-label*='Avançar']", "button[aria-label*='Fast Forward']"],
+        "next": ["button[data-testid='up-next-play-button']", "button[aria-label*='Próximo episódio']", "button[aria-label*='Next Episode']"],
+        "nextEpisodeCard": ["button[data-testid='up-next-play-button']", "[data-testid*='up-next'] button"],
+        "previous": [],
+        "skipIntro": ["button.skip__button", "button[data-testid='skip-intro-button']"],
+        "skipAd": [],
+        "stillWatching": []
+      },
+      "textFallbacks": {
+        "skipIntro": ["pular abertura", "pular resumo", "skip intro", "skip recap"],
+        "next": ["próximo episódio", "next episode"],
+        "nextEpisodeCard": ["próximo episódio", "assistir próximo episódio", "assistir ao próximo episódio", "next episode"],
+        "stillWatching": ["continuar assistindo", "continue watching"]
+      }
+    },
+    "max": {
+      "hosts": ["max.com", "hbomax.com"],
+      "fullscreenKey": "f",
+      "allowDirectCurrentTime": true,
+      "selectors": {
+        "play": ["button[data-testid='player-ux-play-pause-button']", "button[aria-label*='Reproduzir']", "button[aria-label*='Play']"],
+        "pause": ["button[data-testid='player-ux-play-pause-button']", "button[aria-label*='Pausar']", "button[aria-label*='Pause']"],
+        "seekBack": ["button[data-testid='player-ux-rewind-button']", "button[aria-label*='Voltar']", "button[aria-label*='Rewind']"],
+        "seekForward": ["button[data-testid='player-ux-fast-forward-button']", "button[aria-label*='Avançar']", "button[aria-label*='Fast Forward']"],
+        "next": ["button[data-testid='player-ux-up-next-button']", "button[aria-label*='Próximo episódio']", "button[aria-label*='Next Episode']"],
+        "nextEpisodeCard": ["button[data-testid='player-ux-up-next-button']", "[data-testid*='up-next'] button"],
+        "previous": [],
+        "skipIntro": ["button[data-testid='player-ux-skip-button']"],
+        "skipAd": [],
+        "stillWatching": []
+      },
+      "textFallbacks": {
+        "skipIntro": ["pular abertura", "pular resumo", "pular", "skip intro", "skip recap", "skip"],
+        "next": ["próximo episódio", "next episode"],
+        "nextEpisodeCard": ["próximo episódio", "assistir próximo episódio", "assistir ao próximo episódio", "next episode"],
+        "stillWatching": ["continuar assistindo", "continue watching"]
+      }
+    },
+    "crunchyroll": {
+      "hosts": ["crunchyroll.com"],
+      "fullscreenKey": "f",
+      "allowDirectCurrentTime": true,
+      "selectors": {
+        "play": [
+          "[data-testid='vilos-play_pause_button']",
+          "button[aria-label*='Reproduzir']",
+          "button[aria-label*='Play']"
+        ],
+        "pause": [
+          "[data-testid='vilos-play_pause_button']",
+          "button[aria-label*='Pausar']",
+          "button[aria-label*='Pause']"
+        ],
+        "seekBack": [
+          "[data-testid='vilos-rewind_button']",
+          "button[aria-label*='Voltar']",
+          "button[aria-label*='Rewind']"
+        ],
+        "seekForward": [
+          "[data-testid='vilos-fast_forward_button']",
+          "button[aria-label*='Avançar']",
+          "button[aria-label*='Fast Forward']"
+        ],
+        "next": [
+          "[data-testid='vilos-next_episode_button']",
+          "button[aria-label*='Próximo episódio']",
+          "button[aria-label*='Next Episode']"
+        ],
+        "nextEpisodeCard": [
+          "[data-testid='up-next-play-button']",
+          "[data-testid='vilos-up_next_button']",
+          "[data-testid*='up-next'] button",
+          "[data-testid*='up-next'] [role='button']"
+        ],
+        "previous": [
+          "[data-testid='vilos-previous_episode_button']"
+        ],
+        "skipIntro": [
+          "[data-testid='skipButton']",
+          "[data-testid='skipButton'] [role='button']",
+          "[data-testid='skip-button']",
+          "[data-testid='vilos-skip_button']",
+          "[data-testid='skip-intro-button']",
+          "[data-testid*='skipIntro']",
+          "[data-testid*='skip-intro']"
+        ],
+        "skipAd": [],
+        "stillWatching": []
+      },
+      "textFallbacks": {
+        "skipIntro": [
+          "pular abertura",
+          "pular intro",
+          "pular introdução",
+          "pular resumo",
+          "pular encerramento",
+          "pular créditos",
+          "pular prévia",
+          "skip intro",
+          "skip opening",
+          "skip recap",
+          "skip credits",
+          "skip ending",
+          "skip preview"
+        ],
+        "next": ["próximo episódio", "next episode"],
+        "nextEpisodeCard": [
+          "próximo episódio",
+          "assistir próximo episódio",
+          "assistir ao próximo episódio",
+          "next episode",
+          "up next"
+        ],
+        "stillWatching": ["continuar assistindo", "continue watching"]
+      }
+    }
+  },
+  "defaultSite": {
+    "fullscreenKey": "f",
+    "allowDirectCurrentTime": true,
+    "selectors": {
+      "play": [
+        "button[aria-label*='Reproduzir']",
+        "button[aria-label*='Play']",
+        ".vjs-play-control",
+        ".plyr__control[data-plyr='play']"
+      ],
+      "pause": [
+        "button[aria-label*='Pausar']",
+        "button[aria-label*='Pause']",
+        ".vjs-play-control",
+        ".plyr__control[data-plyr='play']"
+      ],
+      "seekBack": [
+        "button[aria-label*='Voltar']",
+        "button[aria-label*='Retroceder']",
+        "button[aria-label*='Rewind']"
+      ],
+      "seekForward": [
+        "button[aria-label*='Avançar']",
+        "button[aria-label*='Fast Forward']"
+      ],
+      "next": [
+        "button[aria-label*='Próximo episódio']",
+        "button[aria-label*='Next Episode']"
+      ],
+      "nextEpisodeCard": [
+        "[data-testid*='next-episode']",
+        "[data-testid*='up-next'] button",
+        "[data-testid*='up-next'] [role='button']"
+      ],
+      "previous": [
+        "button[aria-label*='Episódio anterior']",
+        "button[aria-label*='Previous Episode']"
+      ],
+      "skipIntro": [
+        "[data-testid='skipButton']",
+        "[data-testid='skip-button']",
+        "[data-testid='skip-intro-button']",
+        "[data-testid*='skipIntro']",
+        "[data-testid*='skip-intro']",
+        "[data-testid*='skip-recap']",
+        "button[class*='skip-intro']",
+        "button[class*='skipIntro']",
+        "[role='button'][class*='skip-intro']",
+        "[role='button'][class*='skipIntro']"
+      ],
+      "skipAd": [
+        "[data-testid*='skip-ad']",
+        "button[class*='skip-ad']",
+        "[class*='ad-skip'] button"
+      ],
+      "stillWatching": []
+    },
+    "textFallbacks": {
+      "skipIntro": [
+        "pular abertura",
+        "pular intro",
+        "pular introdução",
+        "pular resumo",
+        "pular recapitulação",
+        "pular encerramento",
+        "pular créditos",
+        "pular vinheta",
+        "skip intro",
+        "skip opening",
+        "skip recap",
+        "skip credits",
+        "skip ending",
+        "skip title"
+      ],
+      "skipAd": [
+        "pular anúncio",
+        "pular anúncios",
+        "skip ad",
+        "skip ads"
+      ],
+      "next": ["próximo episódio", "next episode"],
+      "nextEpisodeCard": [
+        "próximo episódio",
+        "assistir próximo episódio",
+        "assistir ao próximo episódio",
+        "next episode",
+        "watch next episode"
+      ],
+      "stillWatching": [
+        "continuar assistindo",
+        "ainda está assistindo",
+        "continue watching"
+      ]
+    }
+  }
+}

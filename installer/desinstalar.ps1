@@ -1,0 +1,59 @@
+﻿#Requires -Version 5.1
+<#
+.SYNOPSIS
+  Remove o NetoRemote de forma limpa:
+  - Encerra o app.
+  - Remove início automático (HKCU Run) e tarefa agendada opcional (NetoRemote_AdminStart).
+  - Remove SOMENTE a regra do NetoRemote no tailscale serve (NUNCA usa tailscale serve reset).
+  - Remove a pasta instalada em %LOCALAPPDATA%\Programs\NetoRemote.
+#>
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Continue'
+
+$InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\NetoRemote'
+$DataDir    = Join-Path $env:LOCALAPPDATA 'NetoRemote'
+
+Write-Host '=== Encerrando NetoRemote ===' -ForegroundColor Cyan
+Get-Process -Name 'NetoRemote' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 500
+
+Write-Host '=== Removendo inicio automatico ===' -ForegroundColor Cyan
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+if (Get-ItemProperty -Path $runKey -Name 'NetoRemote' -ErrorAction SilentlyContinue) {
+    Remove-ItemProperty -Path $runKey -Name 'NetoRemote' -ErrorAction SilentlyContinue
+}
+
+# Remove tarefa agendada opcional de modo administrador, se existir
+$taskExists = schtasks.exe /Query /TN "NetoRemote_AdminStart" 2>$null
+if ($LASTEXITCODE -eq 0) {
+    Write-Host 'Removendo tarefa agendada opcional NetoRemote_AdminStart...'
+    Start-Process -FilePath 'schtasks.exe' -ArgumentList '/Delete /TN "NetoRemote_AdminStart" /F' -Verb RunAs -Wait
+}
+
+Write-Host '=== Removendo somente a regra do NetoRemote no Tailscale Serve ===' -ForegroundColor Cyan
+$servePortFile = Join-Path $DataDir 'serve-port.txt'
+if ((Test-Path $servePortFile) -and (Get-Command tailscale -ErrorAction SilentlyContinue)) {
+    $raw = (Get-Content -Raw $servePortFile).Trim()
+    if ($raw -match '^\d+$') {
+        $servePort = [int]$raw
+        # NUNCA usar tailscale serve reset (para nao afetar outros servicos do usuario!)
+        $offArgs = @('serve', "--https=$servePort", 'off')
+        & tailscale @offArgs 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            Start-Process -FilePath 'tailscale' -ArgumentList $offArgs -Verb RunAs -Wait
+        }
+        Remove-Item -Path $servePortFile -Force -ErrorAction SilentlyContinue
+    }
+} else {
+    Write-Host 'Nenhuma regra do Tailscale Serve registrada pelo NetoRemote.' -ForegroundColor Gray
+}
+
+Write-Host "=== Removendo arquivos instalados em $InstallDir ===" -ForegroundColor Cyan
+if (Test-Path $InstallDir) {
+    Remove-Item -Path $InstallDir -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+Write-Host ''
+Write-Host 'NetoRemote desinstalado com sucesso!' -ForegroundColor Green
+Write-Host "Nota: suas configuracoes em $DataDir foram preservadas (apague a pasta manualmente se quiser remover tudo)." -ForegroundColor Yellow
