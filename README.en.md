@@ -15,11 +15,11 @@
 
 <br>
 
-<img src="docs/preview-extensao.png" alt="NetoRemote Browser Extension" width="760">
+<img src="docs/preview-extensao.png" alt="NetoRemote Browser Extension" width="340">
 
-<br><br>
+&nbsp;&nbsp;&nbsp;
 
-<img src="docs/preview-celular.png" alt="NetoRemote Mobile Remote Control" width="320">
+<img src="docs/preview-celular.png" alt="NetoRemote Mobile Remote Control" width="300">
 
 </div>
 

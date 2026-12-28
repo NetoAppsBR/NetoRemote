@@ -15,11 +15,11 @@
 
 <br>
 
-<img src="docs/preview-extensao.png" alt="Extensão NetoRemote no navegador" width="760">
+<img src="docs/preview-extensao.png" alt="Extensão NetoRemote no navegador" width="340">
 
-<br><br>
+&nbsp;&nbsp;&nbsp;
 
-<img src="docs/preview-celular.png" alt="Controle remoto NetoRemote no celular" width="320">
+<img src="docs/preview-celular.png" alt="Controle remoto NetoRemote no celular" width="300">
 
 </div>
 
