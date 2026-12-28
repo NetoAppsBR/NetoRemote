@@ -6,6 +6,7 @@
   - Compila self-contained (win-x64) e instala em %LOCALAPPDATA%\Programs\NetoRemote.
   - Copia a extensão do navegador para %LOCALAPPDATA%\Programs\NetoRemote\extension.
   - Ativa início automático no logon do usuário (HKCU Run, nunca Serviço do Windows).
+  - Cria atalho no Menu Iniciar do usuário para o NetoRemote aparecer na busca do Windows.
   - Libera apenas a porta do celular no Firewall do Windows para Redes Privadas (Wi-Fi da casa).
 #>
 
@@ -75,6 +76,27 @@ Write-Host '=== 5/6 Ativando inicio automatico no Windows (logon do usuario) ===
 $exePath = Join-Path $InstallDir 'NetoRemote.exe'
 $runKey  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 Set-ItemProperty -Path $runKey -Name 'NetoRemote' -Value "`"$exePath`""
+
+# Cria atalho no Menu Iniciar do usuário para aparecer como aplicativo na busca do Windows
+try {
+    $startMenuDir = [Environment]::GetFolderPath('Programs')
+    $shortcutPath = Join-Path $startMenuDir 'NetoRemote.lnk'
+    $icoPath      = Join-Path $InstallDir 'Assets\netoremote.ico'
+    $wshShell     = New-Object -ComObject WScript.Shell
+    $shortcut     = $wshShell.CreateShortcut($shortcutPath)
+    $shortcut.TargetPath       = $exePath
+    $shortcut.WorkingDirectory = $InstallDir
+    $shortcut.Description      = 'NetoRemote - Mouse e controle remoto local'
+    if (Test-Path $icoPath) {
+        $shortcut.IconLocation = "$icoPath,0"
+    } else {
+        $shortcut.IconLocation = "$exePath,0"
+    }
+    $shortcut.Save()
+    Write-Host 'Atalho criado no Menu Iniciar.' -ForegroundColor Green
+} catch {
+    Write-Warning "Nao foi possivel criar o atalho no Menu Iniciar ($($_.Exception.Message))."
+}
 
 # Lê porta configurada caso o config.json já exista
 $configPath = Join-Path $DataDir 'config.json'

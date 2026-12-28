@@ -4,6 +4,7 @@
   Remove o NetoRemote de forma limpa:
   - Encerra o app.
   - Remove início automático (HKCU Run) e tarefa agendada opcional (NetoRemote_AdminStart).
+  - Remove o atalho do Menu Iniciar do usuário.
   - Remove a regra do Firewall do Windows criada pelo NetoRemote.
   - Limpa eventual vestígio antigo de versões anteriores com Tailscale (se existir serve-port.txt).
   - Remove a pasta instalada em %LOCALAPPDATA%\Programs\NetoRemote.
@@ -30,6 +31,12 @@ Write-Host '=== Removendo inicio automatico ===' -ForegroundColor Cyan
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (Get-ItemProperty -Path $runKey -Name 'NetoRemote' -ErrorAction SilentlyContinue) {
     Remove-ItemProperty -Path $runKey -Name 'NetoRemote' -ErrorAction SilentlyContinue
+}
+
+# Remove atalho do Menu Iniciar do usuário, se existir
+$shortcutPath = Join-Path ([Environment]::GetFolderPath('Programs')) 'NetoRemote.lnk'
+if (Test-Path $shortcutPath) {
+    Remove-Item -Path $shortcutPath -Force -ErrorAction SilentlyContinue
 }
 
 # Remove tarefa agendada opcional de modo administrador, se existir

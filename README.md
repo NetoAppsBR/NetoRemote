@@ -70,14 +70,14 @@ Baixe a versão mais recente na aba **[Releases](../../releases/latest)**:
 
 | Pacote | Arquivo | Indicado para |
 | :--- | :--- | :--- |
-| **Parte 1 — Só a Extensão (.zip)** | `NetoRemote-Extensao-v1.1.1.zip` | Quem quer apenas pular anúncios, aberturas e créditos no Chrome, Brave ou Edge |
+| **Parte 1 — Só a Extensão (.zip)** | `NetoRemote-Extensao-v1.1.2.zip` | Quem quer apenas pular anúncios, aberturas e créditos no Chrome, Brave ou Edge |
 | **Parte 2 — Projeto Completo / Windows (.zip)** | Código / ZIP do Release | Quem quer também mouse touchpad, teclado, VLC e Alexa no Windows 10/11 |
 
 ### Conferindo a integridade do arquivo (SHA-256)
 Todo Release acompanha o arquivo `SHA256SUMS.txt`. Para conferir no PowerShell:
 
 ```powershell
-Get-FileHash .\NetoRemote-Extensao-v1.1.1.zip -Algorithm SHA256
+Get-FileHash .\NetoRemote-Extensao-v1.1.2.zip -Algorithm SHA256
 ```
 
 Compare o código exibido com o `SHA256SUMS.txt` da página **[Releases](../../releases/latest)**.
@@ -98,7 +98,7 @@ Compare o código exibido com o `SHA256SUMS.txt` da página **[Releases](../../r
 - Outros sites com player de vídeo compatível (detecção automática de botões comuns em português e inglês).
 
 ### Como instalar só a extensão (Chrome, Brave ou Edge)
-1. Baixe o arquivo **`NetoRemote-Extensao-v1.1.1.zip`** na aba **[Releases](../../releases/latest)** e extraia em uma pasta fixa (por exemplo, dentro de *Documentos*). **Não apague nem mova** essa pasta depois de carregar no navegador.
+1. Baixe o arquivo **`NetoRemote-Extensao-v1.1.2.zip`** na aba **[Releases](../../releases/latest)** e extraia em uma pasta fixa (por exemplo, dentro de *Documentos*). **Não apague nem mova** essa pasta depois de carregar no navegador.
 2. Abra a página de extensões do seu navegador:
    - **Chrome:** `chrome://extensions`
    - **Brave:** `brave://extensions`

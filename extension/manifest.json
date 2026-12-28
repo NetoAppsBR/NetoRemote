@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NetoRemote — Pulo Automático e Controle",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Pula anúncios, aberturas, créditos e avisos em vídeos e streamings — com opção de conectar ao mouse e controle remoto NetoRemote no Windows.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs3bi6p3Vhd9P8UgMqg6jRLZMN8m5LEkSe2RkLy8/3KzKge0P9fdkii0zvEtqQqa8oh21ID8E7GtIhytRR1DhjvtneHYk831uaBeVL5Wt1Kb62zBEIn4Yg0/RXAVKmfbhkbv4h3cE7MKl9ULTgekp8RIWW5uOsN+qlsrcMi6zgHUoDDbOqetUv/l+i05yAtyHMH4DwT4541nRH74nUc80JC2joLVLsZV+yk7R4vJqO+n1cvR6ixHtURbXThuy4/eGnltwvHjNwurcmk9lM8DY5dA0aSGrkcYznHxZkrM9ruhr16/t8fsM5dAqM0grhaWlMI6nuVK347YzSK7OmdG0MwIDAQAB",
   "permissions": [
